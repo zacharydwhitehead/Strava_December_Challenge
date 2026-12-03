@@ -1,0 +1,192 @@
+import json
+import os
+import tempfile
+import threading
+import unittest
+from contextlib import closing
+from http.server import ThreadingHTTPServer
+from unittest.mock import patch
+from urllib.request import Request, urlopen
+
+from cryptography.fernet import Fernet
+
+from server import (
+    StravaAPIError,
+    cached_activities,
+    connect_database,
+    consume_oauth_state,
+    create_oauth_state,
+    initialize_database,
+    invalidate_activities_cache,
+    public_december_run,
+    resolve_runner,
+    save_runner_connection,
+    token_cipher,
+    RequestHandler,
+)
+
+
+class RunnerRosterTests(unittest.TestCase):
+    def test_runner_lookup_ignores_case_and_extra_whitespace(self):
+        runner = resolve_runner("  eRIC   KWIATKOWSKI ")
+        self.assertEqual(runner["name"], "Eric Kwiatkowski")
+        self.assertEqual(runner["team"], "Not Your Average Toes")
+
+    def test_unknown_runner_is_not_assigned(self):
+        self.assertIsNone(resolve_runner("Someone Else"))
+
+
+class PublicDecemberRunTests(unittest.TestCase):
+    def setUp(self):
+        self.runner = {
+            "name": "Luke Calvert",
+            "team": "Ministered Miles",
+        }
+        self.activity = {
+            "type": "Run",
+            "private": False,
+            "name": "Morning run",
+            "distance": 5000,
+            "moving_time": 1800,
+            "start_date_local": "2026-12-03T08:00:00",
+        }
+
+    def test_includes_public_december_runs_with_team_assignment(self):
+        result = public_december_run(self.activity, self.runner)
+        self.assertEqual(result["athleteName"], "Luke Calvert")
+        self.assertEqual(result["teamName"], "Ministered Miles")
+        self.assertEqual(result["distance"], 5000)
+
+    def test_excludes_non_runs_out_of_month_and_private_activities(self):
+        for changes in (
+            {"type": "Ride"},
+            {"start_date_local": "2027-01-01T08:00:00"},
+            {"private": True},
+            {"private": None},
+        ):
+            with self.subTest(changes=changes):
+                activity = {**self.activity, **changes}
+                self.assertIsNone(public_december_run(activity, self.runner))
+
+
+class OAuthStorageTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.environment = patch.dict(
+            os.environ,
+            {
+                "DATABASE_PATH": os.path.join(self.temporary_directory.name, "tokens.db"),
+                "TOKEN_ENCRYPTION_KEY": Fernet.generate_key().decode("ascii"),
+            },
+        )
+        self.environment.start()
+        initialize_database()
+        invalidate_activities_cache()
+
+    def tearDown(self):
+        self.environment.stop()
+        self.temporary_directory.cleanup()
+
+    def test_oauth_state_can_only_be_used_once(self):
+        state = create_oauth_state("Eric Kwiatkowski")
+        self.assertEqual(consume_oauth_state(state), "Eric Kwiatkowski")
+        self.assertIsNone(consume_oauth_state(state))
+
+    def test_matching_profile_is_stored_with_encrypted_tokens(self):
+        save_runner_connection(
+            "Luke Calvert",
+            {
+                "athlete": {
+                    "id": 123,
+                    "firstname": "Luke",
+                    "lastname": "Calvert",
+                },
+                "scope": "read,activity:read",
+                "access_token": "access-token",
+                "refresh_token": "refresh-token",
+                "expires_at": 2000000000,
+            },
+        )
+
+        with closing(connect_database()) as connection:
+            row = connection.execute(
+                "SELECT name, team, access_token, refresh_token FROM runners"
+            ).fetchone()
+
+        cipher = token_cipher()
+        self.assertEqual(row["name"], "Luke Calvert")
+        self.assertEqual(row["team"], "Ministered Miles")
+        self.assertEqual(cipher.decrypt(row["access_token"]), b"access-token")
+        self.assertEqual(cipher.decrypt(row["refresh_token"]), b"refresh-token")
+
+    def test_profile_mismatch_is_rejected(self):
+        token_response = {
+            "athlete": {
+                "id": 123,
+                "firstname": "Luke",
+                "lastname": "Calvert",
+            },
+            "scope": "activity:read",
+            "access_token": "access-token",
+            "refresh_token": "refresh-token",
+            "expires_at": 2000000000,
+        }
+        with self.assertRaises(StravaAPIError):
+            save_runner_connection("Mitch Green", token_response)
+
+
+class ActivitiesEndpointTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.environment = patch.dict(
+            os.environ,
+            {
+                "DATABASE_PATH": os.path.join(self.temporary_directory.name, "tokens.db"),
+                "ALLOWED_ORIGINS": "https://challenge.example",
+            },
+        )
+        self.environment.start()
+        initialize_database()
+        invalidate_activities_cache()
+        self.http_server = ThreadingHTTPServer(("127.0.0.1", 0), RequestHandler)
+        self.server_thread = threading.Thread(target=self.http_server.serve_forever)
+        self.server_thread.start()
+
+    def tearDown(self):
+        self.http_server.shutdown()
+        self.server_thread.join()
+        self.http_server.server_close()
+        invalidate_activities_cache()
+        self.environment.stop()
+        self.temporary_directory.cleanup()
+
+    def test_empty_activities_response_is_cors_enabled_for_site_origin(self):
+        request = Request(
+            f"http://127.0.0.1:{self.http_server.server_port}/api/activities",
+            headers={"Origin": "https://challenge.example"},
+        )
+        with urlopen(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://challenge.example")
+
+        self.assertEqual(payload, {"activities": [], "connectedRunners": []})
+
+    def test_health_endpoint_returns_ok(self):
+        with urlopen(
+            f"http://127.0.0.1:{self.http_server.server_port}/health"
+        ) as response:
+            self.assertEqual(json.loads(response.read().decode("utf-8")), {"status": "ok"})
+
+    @patch("server.collect_activities")
+    def test_activity_payload_is_cached_between_page_requests(self, collect):
+        payload = {"activities": [], "connectedRunners": []}
+        collect.return_value = payload
+        first = cached_activities()
+        second = cached_activities()
+        self.assertIs(first, payload)
+        self.assertIs(second, payload)
+        collect.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

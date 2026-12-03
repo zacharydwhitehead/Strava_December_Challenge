@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: strava-december-api
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    disk:
+      name: strava-token-store
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: DATA_DIR
+        value: /var/data
+      - key: SITE_URL
+        value: https://zacharydwhitehead.github.io/Strava_December_Challenge/
+      - key: ALLOWED_ORIGINS
+        value: https://zacharydwhitehead.github.io
+      - key: STRAVA_CLIENT_ID
+        sync: false
+      - key: STRAVA_CLIENT_SECRET
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false

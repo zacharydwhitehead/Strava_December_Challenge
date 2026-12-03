@@ -1,0 +1,24 @@
+# Strava challenge deployment
+
+The GitHub Pages site is a public frontend. The Render service handles Strava OAuth and stores encrypted tokens on a persistent disk.
+
+## Deploy the backend
+
+1. Deploy this repository to Render using `render.yaml`. The service uses a paid instance because token storage requires a persistent disk.
+2. In Render, set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` as private environment variables from the Strava API application settings.
+3. Generate a Fernet key locally and set it as `TOKEN_ENCRYPTION_KEY` in Render. For example:
+
+   ```sh
+   python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+   Keep this key private and backed up. Losing it makes the stored tokens unreadable.
+4. In the Strava API application settings, set the authorization callback domain to the Render service hostname, such as `strava-december-api.onrender.com`. The callback URL is `https://<render-service-hostname>/oauth/callback`.
+5. After deployment, set `window.STRAVA_API_BASE_URL` in `strava_config.js` to the Render service URL, then publish the updated GitHub Pages files.
+6. If the GitHub Pages URL or custom domain differs from the values in `render.yaml`, update `SITE_URL` and `ALLOWED_ORIGINS` in Render.
+
+## Connect the runners
+
+Open the challenge page and use each runner's connect link. Each runner must authorize their own Strava account, and the profile name must match the roster. The app requests `activity:read`; only activities marked public by Strava are included in totals and details. The site displays public run names, dates, distances, and moving times.
+
+The backend's `/health` endpoint can be used to confirm that the Render service is running.

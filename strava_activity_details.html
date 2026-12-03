@@ -4,44 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>December 2026 Run Activities</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 600px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-      background-color: #f4f4f6;
-    }
-    .activity-card {
-      background: white;
-      padding: 1.25rem;
-      margin-bottom: 1rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-    }
-    .activity-card h3 {
-      margin: 0 0 0.5rem 0;
-      color: #fc4c02;
-    }
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.5rem;
-      color: #555;
-      font-size: 0.9rem;
-    }
-    .error {
-      color: #b00020;
-    }
-  </style>
+  <link rel="stylesheet" href="christmas.css">
 </head>
 <body>
+  <main class="page-shell">
   <h1>December 2026 Run Activities</h1>
   <p><a href="strava_activities.html">Back to daily totals</a></p>
   <p>Only public Run activities are included.</p>
   <p id="activities-status" class="status" aria-live="polite">Loading activities...</p>
   <div id="activities-container" aria-live="polite">Loading activities...</div>
-
+  </main>
   <script src="strava_config.js"></script>
   <script src="strava_activities.js"></script>
 </body>

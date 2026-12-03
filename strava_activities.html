@@ -4,44 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>December 2026 Running Challenge</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 600px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-      background-color: #f4f4f6;
-    }
-    .daily-totals-table-scroll {
-      overflow-x: auto;
-    }
-    .daily-totals-table {
-      width: 100%;
-      min-width: 28rem;
-      border-collapse: collapse;
-      background: white;
-      color: #555;
-    }
-    .daily-totals-table th,
-    .daily-totals-table td {
-      padding: 0.6rem;
-      border-bottom: 1px solid #eee;
-      text-align: left;
-    }
-    .error {
-      color: #b00020;
-    }
-  </style>
+  <link rel="stylesheet" href="christmas.css">
 </head>
 <body>
-
+  <main class="page-shell">
   <h1>December 2026 Running Challenge</h1>
-  <p>Only public Run activities are counted. The detailed activity page is public.</p>
   <p id="activities-status" class="status" aria-live="polite">Loading team totals...</p>
   <section id="runner-connections" aria-live="polite"></section>
   <section id="daily-totals" aria-live="polite">Loading daily totals...</section>
   <p><a href="strava_activity_details.html">View detailed activities</a></p>
-
+  </main>
   <script src="strava_config.js"></script>
   <script src="strava_activities.js"></script>
 </body>

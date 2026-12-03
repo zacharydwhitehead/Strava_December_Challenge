@@ -30,6 +30,26 @@
       color: #555;
       font-size: 0.9rem;
     }
+    .team-total-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .team-total-card {
+      padding: 1rem;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .team-total-card h3 {
+      margin-top: 0;
+      color: #fc4c02;
+    }
+    .team-total-card p {
+      margin-bottom: 0;
+      font-size: 1.25rem;
+    }
     </style>
 </head>
 <body>
@@ -38,6 +58,7 @@
     <p><a href="strava_activities.html">View daily team totals</a></p>
     <p>Only public Run activities are included.</p>
     <p id="activities-status" aria-live="polite">Loading activities...</p>
+    <section id="team-total-miles" aria-live="polite">Loading team mileage...</section>
 
     <div id="activities-container" aria-live="polite">Loading activities...</div>
 

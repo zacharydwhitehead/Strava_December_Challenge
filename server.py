@@ -74,15 +74,29 @@ def public_december_run(activity, runner):
     if not math.isfinite(distance) or distance < 0 or moving_time < 0:
         return None
 
-    return {
+    result = {
         "name": str(activity.get("name") or "Run"),
         "type": "Run",
         "distance": distance,
         "moving_time": moving_time,
+        "paceSecondsPerMile": (
+            moving_time * 1609.344 / distance
+            if distance > 0 and moving_time > 0
+            else None
+        ),
         "start_date_local": start_date_local,
         "athleteName": runner["name"],
         "teamName": runner["team"],
     }
+    average_heartrate = activity.get("average_heartrate")
+    if (
+        isinstance(average_heartrate, (int, float))
+        and not isinstance(average_heartrate, bool)
+        and math.isfinite(average_heartrate)
+        and average_heartrate > 0
+    ):
+        result["averageHeartrate"] = average_heartrate
+    return result
 
 
 def database_path():

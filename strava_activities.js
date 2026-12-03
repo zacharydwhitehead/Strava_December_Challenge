@@ -1,5 +1,6 @@
 const activitiesContainer = document.getElementById('activities-container');
 const dailyTotalsContainer = document.getElementById('daily-totals');
+const teamTotalMilesContainer = document.getElementById('team-total-miles');
 const runnerConnectionsContainer = document.getElementById('runner-connections');
 const statusContainer = document.getElementById('activities-status');
 const API_BASE_URL = window.STRAVA_API_BASE_URL?.replace(/\/+$/, '');
@@ -96,7 +97,7 @@ function renderRunnerConnections(connectedRunners) {
   });
 }
 
-function renderDailyTotals(activities) {
+function calculateDailyTeamTotals(activities) {
   const today = new Date();
   const lastDay = today.getFullYear() === 2026 && today.getMonth() === 11
     ? today.getDate()
@@ -122,6 +123,10 @@ function renderDailyTotals(activities) {
     }
   });
 
+  return { lastDay, totalsByTeamAndDay };
+}
+
+function renderDailyTotals({ totalsByTeamAndDay }) {
   dailyTotalsContainer.innerHTML = `
     <h2>Daily miles by team in December 2026</h2>
     <div class="daily-totals-table-scroll">
@@ -150,12 +155,45 @@ function renderDailyTotals(activities) {
   `;
 }
 
+function renderTeamTotalMiles({ lastDay, totalsByTeamAndDay }) {
+  const asOfDate = new Date(2026, 11, lastDay).toLocaleDateString(undefined, {
+    month: 'long',
+    day: 'numeric'
+  });
+  teamTotalMilesContainer.innerHTML = `
+    <h2>Total team mileage through ${asOfDate}</h2>
+    <div class="team-total-grid">
+      ${TEAMS.map(team => {
+        const totalMiles = Array.from(totalsByTeamAndDay.get(team.name).values())
+          .reduce((total, miles) => total + miles, 0);
+        return `
+          <article class="team-total-card">
+            <h3>${team.name}</h3>
+            <p><strong>${totalMiles.toFixed(2)} mi</strong></p>
+          </article>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function appendActivityStat(stats, label, value) {
   const item = document.createElement('span');
   const name = document.createElement('strong');
   name.textContent = `${label}: `;
   item.append(name, document.createTextNode(value));
   stats.appendChild(item);
+}
+
+function formatPace(secondsPerMile) {
+  if (!Number.isFinite(secondsPerMile) || secondsPerMile <= 0) {
+    return 'Unavailable';
+  }
+
+  const totalSeconds = Math.round(secondsPerMile);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds} /mi`;
 }
 
 function renderDetailedActivities(activities) {
@@ -185,6 +223,10 @@ function renderDetailedActivities(activities) {
     appendActivityStat(stats, 'Team', activity.teamName);
     appendActivityStat(stats, 'Distance', `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`);
     appendActivityStat(stats, 'Time', `${Math.round(activity.moving_time / 60)} min`);
+    appendActivityStat(stats, 'Pace', formatPace(activity.paceSecondsPerMile));
+    if (Number.isFinite(activity.averageHeartrate)) {
+      appendActivityStat(stats, 'Avg HR', `${Math.round(activity.averageHeartrate)} bpm`);
+    }
     appendActivityStat(stats, 'Date', activity.start_date_local.slice(0, 10));
     card.appendChild(stats);
     activitiesContainer.appendChild(card);
@@ -209,6 +251,9 @@ async function getStravaActivities() {
     if (dailyTotalsContainer) {
       dailyTotalsContainer.textContent = '';
     }
+    if (teamTotalMilesContainer) {
+      teamTotalMilesContainer.textContent = '';
+    }
     if (activitiesContainer) {
       activitiesContainer.textContent = 'Activities are unavailable until the backend URL is configured.';
     }
@@ -231,8 +276,14 @@ async function getStravaActivities() {
       activity.start_date_local?.slice(0, 10) < DECEMBER_END
     );
 
-    if (dailyTotalsContainer) {
-      renderDailyTotals(decemberRuns);
+    if (dailyTotalsContainer || teamTotalMilesContainer) {
+      const dailyTeamTotals = calculateDailyTeamTotals(decemberRuns);
+      if (dailyTotalsContainer) {
+        renderDailyTotals(dailyTeamTotals);
+      }
+      if (teamTotalMilesContainer) {
+        renderTeamTotalMiles(dailyTeamTotals);
+      }
     }
     renderDetailedActivities(decemberRuns);
     renderRunnerConnections(result.connectedRunners);
@@ -245,6 +296,9 @@ async function getStravaActivities() {
     setStatus(`Failed to load activities: ${error.message}`, true);
     if (dailyTotalsContainer) {
       dailyTotalsContainer.textContent = '';
+    }
+    if (teamTotalMilesContainer) {
+      teamTotalMilesContainer.textContent = '';
     }
     if (activitiesContainer) {
       activitiesContainer.textContent = 'Failed to load activities.';

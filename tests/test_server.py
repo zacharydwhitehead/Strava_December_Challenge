@@ -58,6 +58,13 @@ class PublicDecemberRunTests(unittest.TestCase):
         self.assertEqual(result["athleteName"], "Luke Calvert")
         self.assertEqual(result["teamName"], "Ministered Miles")
         self.assertEqual(result["distance"], 5000)
+        self.assertAlmostEqual(result["paceSecondsPerMile"], 579.36384)
+        self.assertNotIn("averageHeartrate", result)
+
+    def test_includes_average_heart_rate_when_present(self):
+        activity = {**self.activity, "average_heartrate": 148.6}
+        result = public_december_run(activity, self.runner)
+        self.assertEqual(result["averageHeartrate"], 148.6)
 
     def test_excludes_non_runs_out_of_month_and_private_activities(self):
         for changes in (

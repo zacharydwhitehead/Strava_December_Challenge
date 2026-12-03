@@ -21,6 +21,6 @@ After changing environment variables, save the changes and wait for Render to re
 
 ## Connect the runners
 
-Open the challenge page and use each runner's connect link. Each runner must authorize their own Strava account, and the profile name must match the roster. The app requests `activity:read`; only activities marked public by Strava are included in totals and details. The site displays public run names, dates, distances, and moving times.
+Open the challenge page and use each runner's connect link. Each runner must authorize their own Strava account, and the profile name must match the roster. The app requests `activity:read`; only activities marked public by Strava are included in totals and details. Activity cards show pace per mile and average heart rate when Strava provides it.
 
 The backend's `/health` endpoint can be used to confirm that the Render service is running.

@@ -18,6 +18,7 @@ from server import (
     create_oauth_state,
     initialize_database,
     invalidate_activities_cache,
+    has_activity_read_scope,
     public_december_run,
     resolve_runner,
     save_runner_connection,
@@ -107,6 +108,7 @@ class OAuthStorageTests(unittest.TestCase):
                 "refresh_token": "refresh-token",
                 "expires_at": 2000000000,
             },
+            "read activity:read",
         )
 
         with closing(connect_database()) as connection:
@@ -133,7 +135,12 @@ class OAuthStorageTests(unittest.TestCase):
             "expires_at": 2000000000,
         }
         with self.assertRaises(StravaAPIError):
-            save_runner_connection("Mitch Green", token_response)
+            save_runner_connection("Mitch Green", token_response, "activity:read")
+
+    def test_scope_validation_accepts_space_or_comma_separated_scopes(self):
+        self.assertTrue(has_activity_read_scope("read activity:read"))
+        self.assertTrue(has_activity_read_scope("read,activity:read"))
+        self.assertFalse(has_activity_read_scope("read"))
 
     def test_missing_strava_environment_variables_are_named(self):
         with patch.dict(

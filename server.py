@@ -240,7 +240,14 @@ def exchange_oauth_code(code):
     )
 
 
-def save_runner_connection(expected_runner, token_response):
+def has_activity_read_scope(scope):
+    if not isinstance(scope, str):
+        return False
+    scopes = set(scope.replace(",", " ").split())
+    return bool({"activity:read", "activity:read_all"}.intersection(scopes))
+
+
+def save_runner_connection(expected_runner, token_response, granted_scope):
     if not isinstance(token_response, dict):
         raise StravaAPIError("Strava returned invalid account information.")
     athlete = token_response.get("athlete")
@@ -258,8 +265,7 @@ def save_runner_connection(expected_runner, token_response):
             "The connected Strava profile does not match the selected runner."
         )
 
-    scopes = set(str(token_response.get("scope", "")).split(","))
-    if not {"activity:read", "activity:read_all"}.intersection(scopes):
+    if not has_activity_read_scope(granted_scope):
         raise StravaAPIError("Approve activity:read access to connect this account.")
 
     try:
@@ -552,8 +558,13 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_html(400, "Strava did not return an authorization code.")
             return
 
+        granted_scope = query.get("scope", [""])[0]
+        if not has_activity_read_scope(granted_scope):
+            self.send_html(400, "Approve activity:read access to connect this account.")
+            return
+
         token_response = exchange_oauth_code(code)
-        save_runner_connection(runner_name, token_response)
+        save_runner_connection(runner_name, token_response, granted_scope)
         invalidate_activities_cache()
         self.redirect_to_site("connected")
 

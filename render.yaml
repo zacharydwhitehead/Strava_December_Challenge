@@ -25,3 +25,4 @@ services:
         sync: false
       - key: TOKEN_ENCRYPTION_KEY
         sync: false
+       

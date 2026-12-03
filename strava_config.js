@@ -1,1 +1,1 @@
-window.STRAVA_API_BASE_URL = 'https://YOUR_RENDER_SERVICE.onrender.com';
+window.STRAVA_API_BASE_URL = 'https://strava-december-challenge.onrender.com/';

@@ -155,21 +155,38 @@ function renderDailyTotals({ totalsByTeamAndDay }) {
   `;
 }
 
-function renderTeamTotalMiles({ lastDay, totalsByTeamAndDay }) {
-  const asOfDate = new Date(2026, 11, lastDay).toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric'
-  });
+function renderTeamTotalMiles({ totalsByTeamAndDay }) {
   teamTotalMilesContainer.innerHTML = `
-    <h2>Total team mileage through ${asOfDate}</h2>
+    <h2>December 2026 miles by team</h2>
     <div class="team-total-grid">
       ${TEAMS.map(team => {
-        const totalMiles = Array.from(totalsByTeamAndDay.get(team.name).values())
+        const dailyTotals = totalsByTeamAndDay.get(team.name);
+        const totalMiles = Array.from(dailyTotals.values())
           .reduce((total, miles) => total + miles, 0);
         return `
-          <article class="team-total-card">
+          <article class="team-mileage-table-card">
             <h3>${team.name}</h3>
-            <p><strong>${totalMiles.toFixed(2)} mi</strong></p>
+            <div class="daily-totals-table-scroll">
+              <table class="daily-totals-table team-daily-totals-table">
+                <thead>
+                  <tr><th scope="col">Day</th><th scope="col">Miles</th></tr>
+                </thead>
+                <tbody>
+                  ${Array.from(dailyTotals, ([date, miles]) => `
+                    <tr>
+                      <th scope="row">${new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric'
+                      })}</th>
+                      <td>${miles.toFixed(2)} mi</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr><th scope="row">December total</th><td><strong>${totalMiles.toFixed(2)} mi</strong></td></tr>
+                </tfoot>
+              </table>
+            </div>
           </article>
         `;
       }).join('')}
@@ -177,12 +194,13 @@ function renderTeamTotalMiles({ lastDay, totalsByTeamAndDay }) {
   `;
 }
 
-function appendActivityStat(stats, label, value) {
-  const item = document.createElement('span');
-  const name = document.createElement('strong');
-  name.textContent = `${label}: `;
-  item.append(name, document.createTextNode(value));
-  stats.appendChild(item);
+function appendTableCell(row, value, isRowHeading = false) {
+  const cell = document.createElement(isRowHeading ? 'th' : 'td');
+  if (isRowHeading) {
+    cell.scope = 'row';
+  }
+  cell.textContent = value;
+  row.appendChild(cell);
 }
 
 function formatPace(secondsPerMile) {
@@ -202,35 +220,66 @@ function renderDetailedActivities(activities) {
   }
 
   activitiesContainer.replaceChildren();
-  if (activities.length === 0) {
-    const message = document.createElement('p');
-    message.textContent = 'No public Run activities found in December 2026.';
-    activitiesContainer.appendChild(message);
-    return;
-  }
+  const heading = document.createElement('h2');
+  heading.textContent = 'December 2026 runs by team';
+  activitiesContainer.appendChild(heading);
 
-  activities.forEach(activity => {
-    const card = document.createElement('article');
-    card.className = 'activity-card';
+  const teamGrid = document.createElement('div');
+  teamGrid.className = 'team-total-grid';
+  TEAMS.forEach(team => {
+    const teamActivities = activities.filter(activity => activity.teamName === team.name);
+    const panel = document.createElement('article');
+    panel.className = 'team-mileage-table-card';
 
-    const heading = document.createElement('h3');
-    heading.textContent = activity.name;
-    card.appendChild(heading);
+    const teamHeading = document.createElement('h3');
+    teamHeading.textContent = team.name;
+    panel.appendChild(teamHeading);
 
-    const stats = document.createElement('div');
-    stats.className = 'stats';
-    appendActivityStat(stats, 'Runner', activity.athleteName);
-    appendActivityStat(stats, 'Team', activity.teamName);
-    appendActivityStat(stats, 'Distance', `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`);
-    appendActivityStat(stats, 'Time', `${Math.round(activity.moving_time / 60)} min`);
-    appendActivityStat(stats, 'Pace', formatPace(activity.paceSecondsPerMile));
-    if (Number.isFinite(activity.averageHeartrate)) {
-      appendActivityStat(stats, 'Avg HR', `${Math.round(activity.averageHeartrate)} bpm`);
+    const scrollContainer = document.createElement('div');
+    scrollContainer.className = 'daily-totals-table-scroll';
+    const table = document.createElement('table');
+    table.className = 'daily-totals-table activity-details-table';
+
+    const tableHead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    ['Date', 'Run', 'Runner', 'Distance', 'Time', 'Pace', 'Avg HR'].forEach(label => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      headerRow.appendChild(cell);
+    });
+    tableHead.appendChild(headerRow);
+    table.appendChild(tableHead);
+
+    const tableBody = document.createElement('tbody');
+    if (teamActivities.length === 0) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 7;
+      cell.textContent = 'No public Run activities found in December 2026.';
+      row.appendChild(cell);
+      tableBody.appendChild(row);
+    } else {
+      teamActivities.forEach(activity => {
+        const row = document.createElement('tr');
+        appendTableCell(row, activity.start_date_local.slice(0, 10), true);
+        appendTableCell(row, activity.name);
+        appendTableCell(row, activity.athleteName);
+        appendTableCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`);
+        appendTableCell(row, `${Math.round(activity.moving_time / 60)} min`);
+        appendTableCell(row, formatPace(activity.paceSecondsPerMile));
+        appendTableCell(row, Number.isFinite(activity.averageHeartrate)
+          ? `${Math.round(activity.averageHeartrate)} bpm`
+          : 'Unavailable');
+        tableBody.appendChild(row);
+      });
     }
-    appendActivityStat(stats, 'Date', activity.start_date_local.slice(0, 10));
-    card.appendChild(stats);
-    activitiesContainer.appendChild(card);
+    table.appendChild(tableBody);
+    scrollContainer.appendChild(table);
+    panel.appendChild(scrollContainer);
+    teamGrid.appendChild(panel);
   });
+  activitiesContainer.appendChild(teamGrid);
 }
 
 function showAuthResult() {

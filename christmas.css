@@ -92,32 +92,22 @@ a:focus-visible {
   margin: 1rem 0 2rem;
 }
 
-.team-total-card {
+.team-mileage-table-card {
   min-width: 0;
-  padding: 1.5rem 1rem;
+  padding: 1rem;
   border: 2px solid var(--red);
   border-radius: 12px;
   background: linear-gradient(160deg, #fff, var(--red-pale));
-  text-align: center;
 }
 
-.team-total-card:nth-child(even) {
+.team-mileage-table-card:nth-child(even) {
   border-color: var(--green);
   background: linear-gradient(160deg, #fff, var(--green-pale));
 }
 
-.team-total-card h3 {
+.team-mileage-table-card h3 {
   margin-top: 0;
-}
-
-.team-total-card p {
-  margin-bottom: 0;
-  color: var(--red-dark);
-  font-size: 1.5rem;
-}
-
-.team-total-card:nth-child(even) p {
-  color: var(--green-dark);
+  text-align: center;
 }
 
 #runner-connections section {
@@ -145,6 +135,14 @@ a:focus-visible {
   background: white;
 }
 
+.team-daily-totals-table {
+  min-width: 0;
+}
+
+.activity-details-table {
+  min-width: 48rem;
+}
+
 .daily-totals-table th,
 .daily-totals-table td {
   padding: 0.7rem;
@@ -165,39 +163,10 @@ a:focus-visible {
   background: #fff7f7;
 }
 
-.activity-card {
-  margin-bottom: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--red);
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 3px 10px rgba(16, 69, 44, 0.07);
-}
-
-.activity-card:nth-child(even) {
-  border-left-color: var(--green);
-}
-
-.activity-card h3 {
-  margin: 0 0 0.75rem;
-  color: var(--red-dark);
-}
-
-.activity-card:nth-child(even) h3 {
+.daily-totals-table tfoot {
+  background: var(--green-pale);
   color: var(--green-dark);
-}
-
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.25rem;
-  color: #435248;
-  font-size: 0.95rem;
-}
-
-.stats strong {
-  color: var(--green-dark);
+  font-weight: 700;
 }
 
 @media (max-width: 560px) {

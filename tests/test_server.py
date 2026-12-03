@@ -21,6 +21,7 @@ from server import (
     public_december_run,
     resolve_runner,
     save_runner_connection,
+    strava_client_credentials,
     token_cipher,
     RequestHandler,
 )
@@ -133,6 +134,17 @@ class OAuthStorageTests(unittest.TestCase):
         }
         with self.assertRaises(StravaAPIError):
             save_runner_connection("Mitch Green", token_response)
+
+    def test_missing_strava_environment_variables_are_named(self):
+        with patch.dict(
+            os.environ,
+            {"STRAVA_CLIENT_ID": "", "STRAVA_CLIENT_SECRET": ""},
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                "STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET",
+            ):
+                strava_client_credentials()
 
 
 class ActivitiesEndpointTests(unittest.TestCase):

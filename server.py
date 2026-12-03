@@ -160,8 +160,18 @@ def allowed_origins():
 def strava_client_credentials():
     client_id = os.environ.get("STRAVA_CLIENT_ID")
     client_secret = os.environ.get("STRAVA_CLIENT_SECRET")
-    if not client_id or not client_secret:
-        raise RuntimeError("Strava OAuth credentials are not configured.")
+    missing = [
+        name
+        for name, value in (
+            ("STRAVA_CLIENT_ID", client_id),
+            ("STRAVA_CLIENT_SECRET", client_secret),
+        )
+        if not value or not value.strip()
+    ]
+    if missing:
+        raise RuntimeError(
+            f"Missing Render environment variable(s): {', '.join(missing)}."
+        )
     return client_id, client_secret
 
 

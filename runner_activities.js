@@ -4,6 +4,7 @@ const profileName = document.getElementById('runner-profile-name');
 const profileImage = document.getElementById('runner-profile-image');
 const profileUsername = document.getElementById('runner-profile-username');
 const profileTeam = document.getElementById('runner-profile-team');
+const profileCurrentShoe = document.getElementById('runner-profile-current-shoe');
 const profileLink = document.getElementById('runner-profile-link');
 const API_BASE_URL = window.STRAVA_API_BASE_URL?.replace(/\/+$/, '');
 const METERS_TO_MILES = 0.000621371;
@@ -56,6 +57,11 @@ function renderRunnerProfile(runner) {
 
   setProfileDetail(profileUsername, runner.username, '@');
   setProfileDetail(profileTeam, runner.team, 'Team: ');
+  setProfileDetail(
+    profileCurrentShoe,
+    runner.currentShoe || 'Not set in Strava',
+    'Current Shoe: '
+  );
   if (typeof runner.profileUrl === 'string' && runner.profileUrl.length > 0) {
     profileLink.href = runner.profileUrl;
     profileLink.hidden = false;
@@ -100,7 +106,7 @@ function renderActivities(activities) {
 
   const tableHead = document.createElement('thead');
   const headerRow = document.createElement('tr');
-  ['Date', 'Activity', 'Type', 'Distance', 'Time', 'Avg HR'].forEach(label => {
+  ['Date', 'Activity', 'Distance', 'Time', 'Avg HR'].forEach(label => {
     const cell = document.createElement('th');
     cell.scope = 'col';
     cell.textContent = label;
@@ -113,7 +119,7 @@ function renderActivities(activities) {
   if (activities.length === 0) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 6;
+    cell.colSpan = 5;
     cell.className = 'activity-empty-cell';
     cell.textContent = 'No activities found.';
     row.appendChild(cell);
@@ -123,7 +129,6 @@ function renderActivities(activities) {
       const row = document.createElement('tr');
       appendActivityCell(row, formatActivityDate(activity.start_date_local), 'Date', true);
       appendActivityCell(row, activity.name, 'Activity');
-      appendActivityCell(row, activity.type, 'Type');
       appendActivityCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`, 'Distance');
       appendActivityCell(row, formatDuration(activity.moving_time), 'Time');
       appendActivityCell(row, Number.isFinite(activity.averageHeartrate)
@@ -183,6 +188,7 @@ async function loadRunnerActivities() {
       typeof result.runner.profileUrl !== 'string' ||
       !isOptionalString(result.runner.username) ||
       !isOptionalString(result.runner.profilePhoto) ||
+      !isOptionalString(result.runner.currentShoe) ||
       !Array.isArray(result.activities) ||
       result.activities.some(activity =>
         typeof activity.name !== 'string' ||

@@ -114,15 +114,46 @@ function calculateDailyTeamTotals(activities) {
     }
   });
 
-  return { lastDay, totalsByTeamAndDay };
+  const weeklyPeriods = [];
+  for (let day = 1; day <= lastDay;) {
+    const weekday = new Date(Date.UTC(2026, 11, day)).getUTCDay();
+    const weekStartDay = Math.max(1, day - ((weekday + 6) % 7));
+    const weekEndDay = Math.min(31, day + ((7 - weekday) % 7));
+    weeklyPeriods.push({
+      key: `${weekStartDay}-${weekEndDay}`,
+      label: `Dec ${weekStartDay}-${weekEndDay}`,
+      startDay: weekStartDay,
+      endDay: weekEndDay
+    });
+    day = weekEndDay + 1;
+  }
+
+  const totalsByTeamAndWeek = new Map(
+    TEAMS.map(team => {
+      const dailyTotals = totalsByTeamAndDay.get(team.name);
+      const weeklyTotals = new Map(weeklyPeriods.map(period => {
+        let total = 0;
+        const lastAvailableDay = Math.min(period.endDay, lastDay);
+        for (let day = period.startDay; day <= lastAvailableDay; day += 1) {
+          const date = `2026-12-${String(day).padStart(2, '0')}`;
+          total += dailyTotals.get(date);
+        }
+        return [period.key, total];
+      }));
+      return [team.name, weeklyTotals];
+    })
+  );
+
+  return { lastDay, totalsByTeamAndDay, weeklyPeriods, totalsByTeamAndWeek };
 }
 
-function renderTeamTotalMiles({ totalsByTeamAndDay }) {
+function renderTeamTotalMiles({ totalsByTeamAndDay, weeklyPeriods, totalsByTeamAndWeek }) {
   const teamTotals = TEAMS.map(team => {
     const dailyTotals = totalsByTeamAndDay.get(team.name);
+    const weeklyTotals = totalsByTeamAndWeek.get(team.name);
     const totalMiles = Array.from(dailyTotals.values())
       .reduce((total, miles) => total + miles, 0);
-    return { team, dailyTotals, totalMiles };
+    return { team, dailyTotals, weeklyTotals, totalMiles };
   });
   const highestDisplayedTotal = Math.max(
     ...teamTotals.map(({ totalMiles }) => Number(totalMiles.toFixed(2)))
@@ -134,7 +165,7 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
 
   teamTotalMilesContainer.innerHTML = `
     <div class="team-total-grid">
-      ${teamTotals.map(({ team, dailyTotals, totalMiles }) => `
+      ${teamTotals.map(({ team, dailyTotals, weeklyTotals, totalMiles }) => `
           <article class="team-mileage-table-card">
             ${team.logo
               ? `
@@ -169,6 +200,22 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
                     </tr>
                   `;
                     }).join('')}
+                </tbody>
+              </table>
+            </div>
+            <h4 class="weekly-totals-heading">Weekly totals</h4>
+            <div class="daily-totals-table-scroll">
+              <table class="daily-totals-table team-weekly-totals-table">
+                <thead>
+                  <tr><th scope="col">Week</th><th scope="col">Miles</th></tr>
+                </thead>
+                <tbody>
+                  ${weeklyPeriods.slice().reverse().map(period => `
+                    <tr>
+                      <th scope="row">${period.label}</th>
+                      <td>${weeklyTotals.get(period.key).toFixed(2)} mi</td>
+                    </tr>
+                  `).join('')}
                 </tbody>
               </table>
             </div>

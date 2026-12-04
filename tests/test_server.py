@@ -114,6 +114,14 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
             "username": "zach-runner",
             "profile": "https://example.com/zach.jpg",
             "city": "Toronto",
+            "shoes": [
+                {"primary": False, "name": "Older shoe"},
+                {
+                    "primary": True,
+                    "nickname": "Daily Trainer",
+                    "name": "Brand Model",
+                },
+            ],
         }
 
         with (
@@ -133,6 +141,7 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
                 "username": "zach-runner",
                 "profilePhoto": "https://example.com/zach.jpg",
                 "profileUrl": "https://www.strava.com/athletes/123",
+                "currentShoe": "Daily Trainer",
             },
         )
         self.assertNotIn("city", result["runner"])
@@ -162,6 +171,24 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
             headers={"Authorization": "Bearer access-token"},
         )
         self.assertEqual(request_json.call_count, 2)
+
+    def test_profile_without_primary_shoe_returns_no_current_shoe(self):
+        with (
+            patch("server.refresh_access_token", return_value="access-token"),
+            patch(
+                "server.request_json",
+                side_effect=[
+                    {"id": 123, "shoes": [{"primary": False, "name": "Older shoe"}]},
+                    [],
+                ],
+            ),
+        ):
+            result = fetch_recent_runner_activities(
+                resolve_runner("Zach Whitehead"),
+                123,
+            )
+
+        self.assertIsNone(result["runner"]["currentShoe"])
 
 
 class OAuthStorageTests(unittest.TestCase):
@@ -332,7 +359,7 @@ class ActivitiesEndpointTests(unittest.TestCase):
                 "username": "luke-runner",
                 "profilePhoto": "https://example.com/luke.jpg",
                 "profileUrl": "https://www.strava.com/athletes/123",
-                "location": "London",
+                "currentShoe": "Daily Trainer",
             },
             "activities": [{"name": "Morning run"}],
         }

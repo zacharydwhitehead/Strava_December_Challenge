@@ -477,12 +477,40 @@ def public_runner_profile(athlete, expected_athlete_id, runner):
     username = athlete.get("username")
     if not isinstance(username, str) or not username.strip():
         username = None
+    current_shoe = None
+    shoes = athlete.get("shoes")
+    if isinstance(shoes, list):
+        primary_shoe = next(
+            (
+                shoe
+                for shoe in shoes
+                if isinstance(shoe, dict) and shoe.get("primary") is True
+            ),
+            None,
+        )
+        if primary_shoe is not None:
+            for field in ("nickname", "name"):
+                value = primary_shoe.get(field)
+                if isinstance(value, str) and value.strip():
+                    current_shoe = value.strip()
+                    break
+            if current_shoe is None:
+                brand = primary_shoe.get("brand_name")
+                model = primary_shoe.get("model_name")
+                shoe_details = [
+                    value.strip()
+                    for value in (brand, model)
+                    if isinstance(value, str) and value.strip()
+                ]
+                current_shoe = " ".join(shoe_details) or None
+
     return {
         "name": runner["name"],
         "team": runner["team"],
         "username": username,
         "profilePhoto": profile_photo,
         "profileUrl": f"https://www.strava.com/athletes/{athlete_id}",
+        "currentShoe": current_shoe,
     }
 
 

@@ -149,8 +149,8 @@ body {
   display: block;
   grid-column: 2;
   grid-row: 1;
-  width: 8rem;
-  height: 8rem;
+  width: 12rem;
+  height: 12rem;
   margin: 0 auto;
   overflow: hidden;
   border-radius: 10px;
@@ -422,6 +422,7 @@ a:focus-visible {
 
 .runner-activity-profile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   margin: 1rem 0 1.5rem;
@@ -455,6 +456,13 @@ a:focus-visible {
 
 .runner-activity-profile-details p {
   margin: 0.3rem 0;
+}
+
+.runner-activity-current-shoe {
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .runner-profile-card h3 {
@@ -642,8 +650,14 @@ a:focus-visible {
   background: white;
 }
 
-.team-daily-totals-table {
+.team-daily-totals-table,
+.team-weekly-totals-table {
   min-width: 0;
+}
+
+.weekly-totals-heading {
+  margin: 1rem 0 0.4rem;
+  color: var(--green-dark);
 }
 
 .activity-details-table {
@@ -691,8 +705,8 @@ a:focus-visible {
   }
 
   .site-logo-link {
-    width: 6rem;
-    height: 6rem;
+    width: 9rem;
+    height: 9rem;
     margin: 0 auto;
   }
 

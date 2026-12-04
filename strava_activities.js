@@ -1,5 +1,4 @@
 const activitiesContainer = document.getElementById('activities-container');
-const dailyTotalsContainer = document.getElementById('daily-totals');
 const teamTotalMilesContainer = document.getElementById('team-total-miles');
 const runnerConnectionsContainer = document.getElementById('runner-connections');
 const statusContainer = document.getElementById('activities-status');
@@ -113,35 +112,6 @@ function calculateDailyTeamTotals(activities) {
   return { lastDay, totalsByTeamAndDay };
 }
 
-function renderDailyTotals({ totalsByTeamAndDay }) {
-  dailyTotalsContainer.innerHTML = `
-    <h2>Daily miles by team in December 2026</h2>
-    <div class="daily-totals-table-scroll">
-      <table class="daily-totals-table">
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            ${TEAMS.map(team => `<th scope="col">${team.name}</th>`).join('')}
-          </tr>
-        </thead>
-        <tbody>
-          ${Array.from(totalsByTeamAndDay.values().next().value.keys(), date => `
-            <tr>
-              <th scope="row">${new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric'
-              })}</th>
-              ${TEAMS.map(team =>
-                `<td>${totalsByTeamAndDay.get(team.name).get(date).toFixed(2)} mi</td>`
-              ).join('')}
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
 function renderTeamTotalMiles({ totalsByTeamAndDay }) {
   const teamTotals = TEAMS.map(team => {
     const dailyTotals = totalsByTeamAndDay.get(team.name);
@@ -163,12 +133,12 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
           <article class="team-mileage-table-card">
             ${team.logo
               ? `
-                <div class="team-logo-wrap">
-                  <img class="team-logo" src="${team.logo}" alt="${team.name} logo">
+                <a class="team-logo-wrap" href="strava_activity_details.html" aria-label="View detailed activities for ${team.name}">
+                  <img class="team-logo" src="${team.logo}" alt="">
                   ${team.name === leaderName
                     ? '<span class="team-leader-badge" role="img" aria-label="December mileage leader">🔥</span>'
                     : ''}
-                </div>
+                </a>
               `
               : ''}
             <h3>${team.name}</h3>
@@ -303,9 +273,6 @@ async function getStravaActivities() {
 
   if (!isBackendConfigured()) {
     setStatus('Configure the Render service URL in strava_config.js before loading activities.', true);
-    if (dailyTotalsContainer) {
-      dailyTotalsContainer.textContent = '';
-    }
     if (teamTotalMilesContainer) {
       teamTotalMilesContainer.textContent = '';
     }
@@ -331,14 +298,8 @@ async function getStravaActivities() {
       activity.start_date_local?.slice(0, 10) < DECEMBER_END
     );
 
-    if (dailyTotalsContainer || teamTotalMilesContainer) {
-      const dailyTeamTotals = calculateDailyTeamTotals(decemberRuns);
-      if (dailyTotalsContainer) {
-        renderDailyTotals(dailyTeamTotals);
-      }
-      if (teamTotalMilesContainer) {
-        renderTeamTotalMiles(dailyTeamTotals);
-      }
+    if (teamTotalMilesContainer) {
+      renderTeamTotalMiles(calculateDailyTeamTotals(decemberRuns));
     }
     renderDetailedActivities(decemberRuns);
     renderRunnerConnections(result.connectedRunners);
@@ -349,9 +310,6 @@ async function getStravaActivities() {
   } catch (error) {
     console.error('Error fetching Strava data:', error);
     setStatus(`Failed to load activities: ${error.message}`, true);
-    if (dailyTotalsContainer) {
-      dailyTotalsContainer.textContent = '';
-    }
     if (teamTotalMilesContainer) {
       teamTotalMilesContainer.textContent = '';
     }

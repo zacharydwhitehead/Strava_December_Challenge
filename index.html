@@ -8,7 +8,9 @@
 </head>
 <body>
   <section id="home-access-gate" class="page-shell" aria-labelledby="access-heading" hidden>
-    <h1 id="access-heading">December 2026 Running Challenge</h1>
+    <h1 id="access-heading">
+      <img class="access-logo" src="december-2v2-challenge-logo.jpg" alt="December 2v2 Challenge">
+    </h1>
     <form id="home-access-form">
       <label for="home-access-code">Enter the 4-digit access code</label>
       <div class="access-code-controls">
@@ -28,10 +30,22 @@
     </form>
   </section>
   <main id="home-content" class="page-shell" hidden>
-    <h1>December 2026 Running Challenge</h1>
+    <details class="site-map">
+      <summary aria-label="Toggle site navigation"><span class="menu-icon" aria-hidden="true"></span></summary>
+      <nav aria-label="Site pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="strava_activities.html">Connect My Strava Account</a></li>
+          <li><a href="strava_activity_details.html">Detailed Activities</a></li>
+        </ul>
+      </nav>
+    </details>
+    <a class="site-logo-link" href="index.html">
+      <img class="site-logo" src="december-2v2-challenge-logo.jpg" alt="December 2v2 Challenge home">
+    </a>
     <p id="activities-status" aria-live="polite">Loading activities...</p>
     <section id="team-total-miles" aria-live="polite">Loading team mileage...</section>
-    <p><a href="strava_activities.html">View daily team totals</a></p>
+    <p><a href="strava_activities.html">Connect My Strava Account</a></p>
   </main>
   <script src="home_access.js"></script>
 </body>

@@ -241,7 +241,7 @@ function renderDetailedActivities(activities) {
 
   activitiesContainer.replaceChildren();
   const heading = document.createElement('h2');
-  heading.textContent = 'December 2026 runs by team';
+  heading.textContent = 'Run Statistics';
   activitiesContainer.appendChild(heading);
 
   const teamGrid = document.createElement('div');
@@ -276,7 +276,7 @@ function renderDetailedActivities(activities) {
       const row = document.createElement('tr');
       const cell = document.createElement('td');
       cell.colSpan = 7;
-      cell.textContent = 'No Runs found in December 2026.';
+      cell.textContent = 'No runs found.';
       row.appendChild(cell);
       tableBody.appendChild(row);
     } else {

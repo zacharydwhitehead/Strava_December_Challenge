@@ -445,6 +445,32 @@ a:focus-visible {
   display: none;
 }
 
+.runner-activity-team-logo-link {
+  display: block;
+  width: fit-content;
+  margin: 0.5rem 0;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.runner-activity-team-logo-link:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+.runner-activity-team-logo-link[hidden] {
+  display: none;
+}
+
+.runner-activity-team-logo {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .runner-activity-profile-details {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -456,13 +482,6 @@ a:focus-visible {
 
 .runner-activity-profile-details p {
   margin: 0.3rem 0;
-}
-
-.runner-activity-current-shoe {
-  max-width: 100%;
-  margin: 0 0 0 auto;
-  overflow-wrap: anywhere;
-  text-align: right;
 }
 
 .runner-profile-card h3 {

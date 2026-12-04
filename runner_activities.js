@@ -3,12 +3,16 @@ const statusContainer = document.getElementById('runner-activities-status');
 const profileName = document.getElementById('runner-profile-name');
 const profileImage = document.getElementById('runner-profile-image');
 const profileUsername = document.getElementById('runner-profile-username');
-const profileTeam = document.getElementById('runner-profile-team');
-const profileCurrentShoe = document.getElementById('runner-profile-current-shoe');
+const profileTeamLogoLink = document.getElementById('runner-profile-team-logo-link');
+const profileTeamLogo = document.getElementById('runner-profile-team-logo');
 const profileLink = document.getElementById('runner-profile-link');
 const API_BASE_URL = window.STRAVA_API_BASE_URL?.replace(/\/+$/, '');
 const METERS_TO_MILES = 0.000621371;
 const requestedRunner = new URLSearchParams(window.location.search).get('runner');
+const TEAM_LOGOS = {
+  'Not Your Average Toes': 'not-your-average-toes-logo.jpg',
+  'Ministered Miles': 'ministered-miles-logo.jpg'
+};
 
 profileName.textContent = requestedRunner || 'Runner Profile';
 
@@ -56,12 +60,18 @@ function renderRunnerProfile(runner) {
   }
 
   setProfileDetail(profileUsername, runner.username, '@');
-  setProfileDetail(profileTeam, runner.team, 'Team: ');
-  setProfileDetail(
-    profileCurrentShoe,
-    runner.currentShoe || 'Not set in Strava',
-    'Current Shoe: '
-  );
+  const teamLogo = TEAM_LOGOS[runner.team];
+  if (teamLogo) {
+    profileTeamLogo.src = teamLogo;
+    profileTeamLogo.alt = `${runner.team} logo`;
+    profileTeamLogoLink.setAttribute('aria-label', `View ${runner.team} on the Teams page`);
+    profileTeamLogoLink.hidden = false;
+  } else {
+    profileTeamLogo.removeAttribute('src');
+    profileTeamLogo.alt = '';
+    profileTeamLogoLink.removeAttribute('aria-label');
+    profileTeamLogoLink.hidden = true;
+  }
   if (typeof runner.profileUrl === 'string' && runner.profileUrl.length > 0) {
     profileLink.href = runner.profileUrl;
     profileLink.hidden = false;
@@ -188,7 +198,6 @@ async function loadRunnerActivities() {
       typeof result.runner.profileUrl !== 'string' ||
       !isOptionalString(result.runner.username) ||
       !isOptionalString(result.runner.profilePhoto) ||
-      !isOptionalString(result.runner.currentShoe) ||
       !Array.isArray(result.activities) ||
       result.activities.some(activity =>
         typeof activity.name !== 'string' ||

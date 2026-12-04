@@ -10,11 +10,13 @@ const DECEMBER_END = '2027-01-01';
 const TEAMS = [
   {
     name: 'Not Your Average Toes',
-    members: ['Eric Kwiatkowski', 'Zach Whitehead']
+    members: ['Eric Kwiatkowski', 'Zach Whitehead'],
+    logo: 'not-your-average-toes-logo.jpg'
   },
   {
     name: 'Ministered Miles',
-    members: ['Luke Calvert', 'Mitch Green']
+    members: ['Luke Calvert', 'Mitch Green'],
+    logo: 'ministered-miles-logo.jpg'
   }
 ];
 
@@ -49,7 +51,7 @@ function renderRunnerConnections(connectedRunners) {
   runnerConnectionsContainer.appendChild(heading);
 
   const note = document.createElement('p');
-  note.textContent = 'Each runner must connect their own Strava account. Only public runs are included.';
+  note.textContent = 'Each runner must connect their own Strava account.';
   runnerConnectionsContainer.appendChild(note);
 
   if (!isBackendConfigured()) {
@@ -156,16 +158,38 @@ function renderDailyTotals({ totalsByTeamAndDay }) {
 }
 
 function renderTeamTotalMiles({ totalsByTeamAndDay }) {
+  const teamTotals = TEAMS.map(team => {
+    const dailyTotals = totalsByTeamAndDay.get(team.name);
+    const totalMiles = Array.from(dailyTotals.values())
+      .reduce((total, miles) => total + miles, 0);
+    return { team, dailyTotals, totalMiles };
+  });
+  const highestDisplayedTotal = Math.max(
+    ...teamTotals.map(({ totalMiles }) => Number(totalMiles.toFixed(2)))
+  );
+  const leaders = teamTotals.filter(({ totalMiles }) =>
+    Number(totalMiles.toFixed(2)) === highestDisplayedTotal
+  );
+  const leaderName = leaders.length === 1 ? leaders[0].team.name : null;
+
   teamTotalMilesContainer.innerHTML = `
     <h2>December 2026 miles by team</h2>
     <div class="team-total-grid">
-      ${TEAMS.map(team => {
-        const dailyTotals = totalsByTeamAndDay.get(team.name);
-        const totalMiles = Array.from(dailyTotals.values())
-          .reduce((total, miles) => total + miles, 0);
-        return `
+      ${teamTotals.map(({ team, dailyTotals, totalMiles }) => `
           <article class="team-mileage-table-card">
+            ${team.logo
+              ? `
+                <div class="team-logo-wrap">
+                  <img class="team-logo" src="${team.logo}" alt="${team.name} logo">
+                  ${team.name === leaderName
+                    ? '<span class="team-leader-badge" role="img" aria-label="December mileage leader">🔥</span>'
+                    : ''}
+                </div>
+              `
+              : ''}
             <h3>${team.name}</h3>
+            <p class="team-total-label">December total</p>
+            <p class="team-total-distance"><strong>${totalMiles.toFixed(2)} mi</strong></p>
             <div class="daily-totals-table-scroll">
               <table class="daily-totals-table team-daily-totals-table">
                 <thead>
@@ -182,14 +206,10 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
                     </tr>
                   `).join('')}
                 </tbody>
-                <tfoot>
-                  <tr><th scope="row">December total</th><td><strong>${totalMiles.toFixed(2)} mi</strong></td></tr>
-                </tfoot>
               </table>
             </div>
           </article>
-        `;
-      }).join('')}
+      `).join('')}
     </div>
   `;
 }
@@ -242,7 +262,7 @@ function renderDetailedActivities(activities) {
 
     const tableHead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    ['Date', 'Run', 'Runner', 'Distance', 'Time', 'Pace', 'Avg HR'].forEach(label => {
+    ['Runner', 'Date', 'Distance', 'Time', 'Pace', 'Avg HR', 'Run'].forEach(label => {
       const cell = document.createElement('th');
       cell.scope = 'col';
       cell.textContent = label;
@@ -256,15 +276,14 @@ function renderDetailedActivities(activities) {
       const row = document.createElement('tr');
       const cell = document.createElement('td');
       cell.colSpan = 7;
-      cell.textContent = 'No public Run activities found in December 2026.';
+      cell.textContent = 'No Runs found in December 2026.';
       row.appendChild(cell);
       tableBody.appendChild(row);
     } else {
       teamActivities.forEach(activity => {
         const row = document.createElement('tr');
-        appendTableCell(row, activity.start_date_local.slice(0, 10), true);
-        appendTableCell(row, activity.name);
         appendTableCell(row, activity.athleteName);
+        appendTableCell(row, activity.start_date_local.slice(0, 10), true);
         appendTableCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`);
         appendTableCell(row, `${Math.round(activity.moving_time / 60)} min`);
         appendTableCell(row, formatPace(activity.paceSecondsPerMile));
@@ -272,6 +291,7 @@ function renderDetailedActivities(activities) {
           ? `${Math.round(activity.averageHeartrate)} bpm`
           : 'Unavailable');
         tableBody.appendChild(row);
+        appendTableCell(row, activity.name);
       });
     }
     table.appendChild(tableBody);

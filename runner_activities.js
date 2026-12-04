@@ -1,9 +1,15 @@
 const activitiesContainer = document.getElementById('runner-activities-container');
-const headingContainer = document.getElementById('runner-activities-heading');
 const statusContainer = document.getElementById('runner-activities-status');
+const profileName = document.getElementById('runner-profile-name');
+const profileImage = document.getElementById('runner-profile-image');
+const profileUsername = document.getElementById('runner-profile-username');
+const profileTeam = document.getElementById('runner-profile-team');
+const profileLink = document.getElementById('runner-profile-link');
 const API_BASE_URL = window.STRAVA_API_BASE_URL?.replace(/\/+$/, '');
 const METERS_TO_MILES = 0.000621371;
 const requestedRunner = new URLSearchParams(window.location.search).get('runner');
+
+profileName.textContent = requestedRunner || 'Runner Profile';
 
 function isBackendConfigured() {
   if (!API_BASE_URL || API_BASE_URL.includes('YOUR_RENDER_SERVICE')) {
@@ -22,6 +28,41 @@ function setStatus(message, isError = false) {
   statusContainer.textContent = message;
   statusContainer.className = isError ? 'error' : 'status';
   statusContainer.hidden = message.length === 0;
+}
+
+function setProfileDetail(element, value, prefix = '') {
+  const hasValue = typeof value === 'string' && value.trim().length > 0;
+  element.textContent = hasValue ? `${prefix}${value}` : '';
+  element.hidden = !hasValue;
+}
+
+function isOptionalString(value) {
+  return value === null || typeof value === 'string';
+}
+
+function renderRunnerProfile(runner) {
+  profileName.textContent = runner.name;
+  if (typeof runner.profilePhoto === 'string' && runner.profilePhoto.length > 0) {
+    profileImage.src = runner.profilePhoto;
+    profileImage.alt = `${runner.name}'s Strava profile photo`;
+    profileImage.hidden = false;
+    profileImage.addEventListener('error', () => {
+      profileImage.hidden = true;
+    }, { once: true });
+  } else {
+    profileImage.removeAttribute('src');
+    profileImage.hidden = true;
+  }
+
+  setProfileDetail(profileUsername, runner.username, '@');
+  setProfileDetail(profileTeam, runner.team, 'Team: ');
+  if (typeof runner.profileUrl === 'string' && runner.profileUrl.length > 0) {
+    profileLink.href = runner.profileUrl;
+    profileLink.hidden = false;
+  } else {
+    profileLink.removeAttribute('href');
+    profileLink.hidden = true;
+  }
 }
 
 function formatActivityDate(startDateLocal) {
@@ -121,7 +162,6 @@ async function loadRunnerActivities() {
     return;
   }
 
-  headingContainer.textContent = `${requestedRunner}'s Recent Activities`;
   document.title = `${requestedRunner}'s Recent Activities`;
 
   try {
@@ -139,6 +179,10 @@ async function loadRunnerActivities() {
     }
     if (
       result.runner?.name !== requestedRunner ||
+      typeof result.runner.team !== 'string' ||
+      typeof result.runner.profileUrl !== 'string' ||
+      !isOptionalString(result.runner.username) ||
+      !isOptionalString(result.runner.profilePhoto) ||
       !Array.isArray(result.activities) ||
       result.activities.some(activity =>
         typeof activity.name !== 'string' ||
@@ -151,6 +195,7 @@ async function loadRunnerActivities() {
       throw new Error('The backend returned an unexpected activities response.');
     }
 
+    renderRunnerProfile(result.runner);
     renderActivities(result.activities);
     setStatus('');
   } catch (error) {

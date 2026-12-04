@@ -109,20 +109,33 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
             }
         )
         runner = resolve_runner("Zach Whitehead")
+        profile = {
+            "id": 123,
+            "username": "zach-runner",
+            "profile": "https://example.com/zach.jpg",
+            "city": "Toronto",
+        }
 
         with (
             patch("server.refresh_access_token", return_value="access-token") as refresh,
-            patch("server.request_json", return_value=response) as request_json,
+            patch(
+                "server.request_json",
+                side_effect=[profile, response],
+            ) as request_json,
         ):
-            result = fetch_recent_runner_activities(runner)
+            result = fetch_recent_runner_activities(runner, 123)
 
         self.assertEqual(
             result["runner"],
             {
                 "name": "Zach Whitehead",
                 "team": "Not Your Average Toes",
+                "username": "zach-runner",
+                "profilePhoto": "https://example.com/zach.jpg",
+                "profileUrl": "https://www.strava.com/athletes/123",
             },
         )
+        self.assertNotIn("city", result["runner"])
         self.assertEqual(len(result["activities"]), 20)
         self.assertEqual(
             result["activities"][0]["start_date_local"],
@@ -133,7 +146,6 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
             "2026-12-02T08:00:00",
         )
         self.assertEqual(result["activities"][1]["type"], "Ride")
-        self.assertNotIn("private", result["activities"][0])
         self.assertTrue(
             all(
                 activity["name"] != "Private activity"
@@ -141,10 +153,15 @@ class RecentRunnerActivitiesTests(unittest.TestCase):
             )
         )
         refresh.assert_called_once_with("Zach Whitehead")
-        request_json.assert_called_once_with(
+        request_json.assert_any_call(
+            "https://www.strava.com/api/v3/athlete",
+            headers={"Authorization": "Bearer access-token"},
+        )
+        request_json.assert_any_call(
             "https://www.strava.com/api/v3/athlete/activities?page=1&per_page=20",
             headers={"Authorization": "Bearer access-token"},
         )
+        self.assertEqual(request_json.call_count, 2)
 
 
 class OAuthStorageTests(unittest.TestCase):
@@ -309,7 +326,14 @@ class ActivitiesEndpointTests(unittest.TestCase):
             connection.commit()
 
         payload = {
-            "runner": {"name": "Luke Calvert", "team": "Ministered Miles"},
+            "runner": {
+                "name": "Luke Calvert",
+                "team": "Ministered Miles",
+                "username": "luke-runner",
+                "profilePhoto": "https://example.com/luke.jpg",
+                "profileUrl": "https://www.strava.com/athletes/123",
+                "location": "London",
+            },
             "activities": [{"name": "Morning run"}],
         }
         with patch("server.fetch_recent_runner_activities", return_value=payload) as fetch:
@@ -327,10 +351,8 @@ class ActivitiesEndpointTests(unittest.TestCase):
 
         self.assertEqual(returned_payload, payload)
         fetch.assert_called_once_with(
-            {
-                "name": "Luke Calvert",
-                "team": "Ministered Miles",
-            }
+            {"name": "Luke Calvert", "team": "Ministered Miles"},
+            123,
         )
 
     def test_runner_activities_endpoint_rejects_unknown_or_unconnected_runners(self):

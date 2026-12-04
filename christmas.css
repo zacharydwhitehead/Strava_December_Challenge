@@ -420,6 +420,43 @@ a:focus-visible {
   background: linear-gradient(160deg, #fff, var(--green-pale));
 }
 
+.runner-activity-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+  border: 2px solid var(--green);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #fff, var(--green-pale));
+}
+
+.runner-activity-profile-image {
+  width: 6rem;
+  height: 6rem;
+  flex: none;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.runner-activity-profile-image[hidden] {
+  display: none;
+}
+
+.runner-activity-profile-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.runner-activity-profile-details h1 {
+  margin: 0 0 0.4rem;
+}
+
+.runner-activity-profile-details p {
+  margin: 0.3rem 0;
+}
+
 .runner-profile-card h3 {
   margin: 0.75rem 0 0.25rem;
 }

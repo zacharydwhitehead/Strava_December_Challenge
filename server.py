@@ -455,8 +455,44 @@ def public_recent_activity(activity):
     return result
 
 
-def fetch_recent_runner_activities(runner):
+def public_runner_profile(athlete, expected_athlete_id, runner):
+    if not isinstance(athlete, dict):
+        raise StravaAPIError(f"Strava returned an invalid profile for {runner['name']}.")
+    try:
+        athlete_id = int(athlete["id"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise StravaAPIError(
+            f"Strava returned an incomplete profile for {runner['name']}."
+        ) from error
+    if athlete_id != expected_athlete_id:
+        raise StravaAPIError(f"Strava returned the wrong profile for {runner['name']}.")
+
+    profile_photo = athlete.get("profile") or athlete.get("profile_medium")
+    if (
+        not isinstance(profile_photo, str)
+        or urlsplit(profile_photo).scheme != "https"
+        or not urlsplit(profile_photo).netloc
+    ):
+        profile_photo = None
+    username = athlete.get("username")
+    if not isinstance(username, str) or not username.strip():
+        username = None
+    return {
+        "name": runner["name"],
+        "team": runner["team"],
+        "username": username,
+        "profilePhoto": profile_photo,
+        "profileUrl": f"https://www.strava.com/athletes/{athlete_id}",
+    }
+
+
+def fetch_recent_runner_activities(runner, expected_athlete_id):
     access_token = refresh_access_token(runner["name"])
+    athlete = request_json(
+        "https://www.strava.com/api/v3/athlete",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    profile = public_runner_profile(athlete, expected_athlete_id, runner)
     query = urlencode({"page": 1, "per_page": RECENT_ACTIVITIES_LIMIT})
     response = request_json(
         f"https://www.strava.com/api/v3/athlete/activities?{query}",
@@ -472,7 +508,7 @@ def fetch_recent_runner_activities(runner):
     ]
     activities.sort(key=lambda activity: activity["start_date_local"], reverse=True)
     return {
-        "runner": {"name": runner["name"], "team": runner["team"]},
+        "runner": profile,
         "activities": activities[:RECENT_ACTIVITIES_LIMIT],
     }
 
@@ -517,34 +553,18 @@ def collect_team_profiles():
                 f"Could not load {row['name']}'s Strava profile. Reconnect that account."
             ) from error
 
-        if not isinstance(athlete, dict):
-            raise StravaAPIError(f"Strava returned an invalid profile for {row['name']}.")
-        try:
-            athlete_id = int(athlete["id"])
-        except (KeyError, TypeError, ValueError) as error:
-            raise StravaAPIError(
-                f"Strava returned an incomplete profile for {row['name']}."
-            ) from error
-        if athlete_id != row["athlete_id"]:
-            raise StravaAPIError(f"Strava returned the wrong profile for {row['name']}.")
-
-        profile_photo = athlete.get("profile") or athlete.get("profile_medium")
-        if (
-            not isinstance(profile_photo, str)
-            or urlsplit(profile_photo).scheme != "https"
-            or not urlsplit(profile_photo).netloc
-        ):
-            profile_photo = None
-        username = athlete.get("username")
-        if not isinstance(username, str) or not username.strip():
-            username = None
+        profile = public_runner_profile(
+            athlete,
+            row["athlete_id"],
+            {"name": row["name"], "team": row["team"]},
+        )
 
         profiles_by_name[row["name"]] = {
             "name": row["name"],
             "connected": True,
-            "username": username,
-            "profilePhoto": profile_photo,
-            "profileUrl": f"https://www.strava.com/athletes/{athlete_id}",
+            "username": profile["username"],
+            "profilePhoto": profile["profilePhoto"],
+            "profileUrl": profile["profileUrl"],
         }
 
     return {
@@ -684,7 +704,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
                 with closing(connect_database()) as connection:
                     connected = connection.execute(
-                        "SELECT 1 FROM runners WHERE name = ?",
+                        "SELECT athlete_id FROM runners WHERE name = ?",
                         (runner["name"],),
                     ).fetchone()
                 if connected is None:
@@ -694,7 +714,10 @@ class RequestHandler(BaseHTTPRequestHandler):
                     )
                     return
 
-                self.send_json(200, fetch_recent_runner_activities(runner))
+                self.send_json(
+                    200,
+                    fetch_recent_runner_activities(runner, connected["athlete_id"]),
+                )
             elif parsed_url.path == "/":
                 self.send_json(200, cached_activities())
             else:

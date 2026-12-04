@@ -25,7 +25,16 @@
         <img class="site-logo" src="december-2v2-challenge-logo.jpg" alt="December 2v2 Challenge home">
       </a>
     </header>
-    <h1 id="runner-activities-heading">Recent Activities</h1>
+    <section class="runner-activity-profile" aria-labelledby="runner-profile-name">
+      <img id="runner-profile-image" class="runner-activity-profile-image" alt="" hidden>
+      <div class="runner-activity-profile-details">
+        <h1 id="runner-profile-name">Runner Profile</h1>
+        <p id="runner-profile-username" hidden></p>
+        <p id="runner-profile-team" hidden></p>
+        <a id="runner-profile-link" target="_blank" rel="noopener noreferrer" hidden>View Strava profile</a>
+      </div>
+    </section>
+    <h2 id="runner-activities-heading">Recent Activities</h2>
     <p id="runner-activities-status" class="status" aria-live="polite">Loading activities...</p>
     <div id="runner-activities-container"></div>
     <nav class="site-page-links" aria-label="Page links">

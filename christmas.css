@@ -85,6 +85,56 @@ a:focus-visible {
   color: var(--red-dark);
 }
 
+#home-access-form {
+  max-width: 24rem;
+  margin: 2rem auto 0;
+}
+
+#home-access-form label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 650;
+}
+
+.access-code-controls {
+  display: flex;
+  gap: 0.75rem;
+}
+
+#home-access-code {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+#home-access-form button {
+  min-height: 3rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  font-weight: 700;
+}
+
+#home-access-form button:hover,
+#home-access-form button:focus-visible {
+  background: var(--green-dark);
+}
+
+#home-access-error {
+  padding: 0.75rem 1rem;
+  border: 1px solid #efb6bd;
+  border-radius: 8px;
+  background: var(--red-pale);
+  color: var(--red-dark);
+}
+
 .team-total-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -158,15 +208,25 @@ a:focus-visible {
   font-size: 1.5rem;
 }
 
-#runner-connections section {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
+#runner-connections ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#runner-connections li {
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
   border-left: 4px solid var(--green);
   border-radius: 0 8px 8px 0;
   background: var(--green-pale);
+  overflow-wrap: anywhere;
 }
 
-#runner-connections section:nth-of-type(even) {
+#runner-connections li:nth-child(even) {
   border-left-color: var(--red);
   background: var(--red-pale);
 }
@@ -219,15 +279,131 @@ a:focus-visible {
 
 @media (max-width: 560px) {
   body {
-    padding: 0.75rem;
+    padding: 0.5rem;
   }
 
   .page-shell {
-    padding: 1.25rem 1rem;
-    border-radius: 12px;
+    padding: 1rem 0.75rem;
+    border-radius: 10px;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 6vw, 1.75rem);
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 1.25rem;
   }
 
   .team-total-grid {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.5rem;
+  }
+
+  .team-mileage-table-card {
+    padding: 0.75rem;
+  }
+
+  .access-code-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .team-logo-wrap {
+    width: 9rem;
+    height: 9rem;
+  }
+
+  .team-leader-badge {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.25rem;
+  }
+
+  #daily-totals .daily-totals-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  #daily-totals .daily-totals-table th,
+  #daily-totals .daily-totals-table td {
+    padding: 0.5rem 0.3rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+
+  #runner-connections li {
+    overflow-wrap: anywhere;
+  }
+
+  #runner-connections ul {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-details-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .activity-details-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .activity-details-table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .activity-details-table tbody tr {
+    display: block;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--red);
+    border-radius: 8px;
+    background: white;
+  }
+
+  .activity-details-table tbody tr:nth-child(even) {
+    border-left-color: var(--green);
+  }
+
+  .activity-details-table tbody th,
+  .activity-details-table tbody td {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 0.75fr) minmax(0, 1.25fr);
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border: 0;
+    font-size: 0.9rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .activity-details-table tbody th::before,
+  .activity-details-table tbody td::before {
+    color: var(--green-dark);
+    content: attr(data-label);
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .activity-details-table .activity-empty-cell {
+    display: block;
+    text-align: center;
+  }
+
+  .activity-details-table .activity-empty-cell::before {
+    content: none;
   }
 }

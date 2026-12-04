@@ -7,13 +7,32 @@
     <link rel="stylesheet" href="christmas.css">
 </head>
 <body>
-  <main class="page-shell">
+  <section id="home-access-gate" class="page-shell" aria-labelledby="access-heading" hidden>
+    <h1 id="access-heading">December 2026 Running Challenge</h1>
+    <form id="home-access-form">
+      <label for="home-access-code">Enter the 4-digit access code</label>
+      <div class="access-code-controls">
+        <input
+          id="home-access-code"
+          name="access-code"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]{4}"
+          maxlength="4"
+          autocomplete="off"
+          required
+        >
+        <button type="submit">Continue</button>
+      </div>
+      <p id="home-access-error" role="alert" hidden></p>
+    </form>
+  </section>
+  <main id="home-content" class="page-shell" hidden>
     <h1>December 2026 Running Challenge</h1>
     <p id="activities-status" aria-live="polite">Loading activities...</p>
     <section id="team-total-miles" aria-live="polite">Loading team mileage...</section>
     <p><a href="strava_activities.html">View daily team totals</a></p>
   </main>
-  <script src="strava_config.js"></script>
-  <script src="strava_activities.js"></script>
+  <script src="home_access.js"></script>
 </body>
 </html>

@@ -47,12 +47,8 @@ function renderRunnerConnections(connectedRunners) {
 
   runnerConnectionsContainer.replaceChildren();
   const heading = document.createElement('h2');
-  heading.textContent = 'Connect team members';
+  heading.textContent = 'Strava account connections';
   runnerConnectionsContainer.appendChild(heading);
-
-  const note = document.createElement('p');
-  note.textContent = 'Each runner must connect their own Strava account.';
-  runnerConnectionsContainer.appendChild(note);
 
   if (!isBackendConfigured()) {
     const configMessage = document.createElement('p');
@@ -65,38 +61,27 @@ function renderRunnerConnections(connectedRunners) {
     ? null
     : new Set(connectedRunners.map(name => name.toLowerCase()));
 
-  TEAMS.forEach(team => {
-    const teamSection = document.createElement('section');
-    const teamHeading = document.createElement('h3');
-    teamHeading.textContent = team.name;
-    teamSection.appendChild(teamHeading);
+  const list = document.createElement('ul');
+  TEAMS.flatMap(team => team.members).forEach(member => {
+    const item = document.createElement('li');
+    item.append(document.createTextNode(`${member}: `));
 
-    const list = document.createElement('ul');
-    team.members.forEach(member => {
-      const item = document.createElement('li');
-      const status = document.createElement('span');
-      status.textContent = connected === null
-        ? 'Status checking'
-        : connected.has(member.toLowerCase())
-          ? 'Connected'
-          : 'Not connected';
-      item.appendChild(status);
-      item.append(' ');
-
+    if (connected === null) {
+      item.append('Checking...');
+    } else if (connected.has(member.toLowerCase())) {
+      item.append('Connected');
+    } else {
       const link = document.createElement('a');
       const authUrl = new URL('/auth/start', API_BASE_URL);
       authUrl.searchParams.set('runner', member);
       link.href = authUrl.toString();
-      link.textContent = connected?.has(member.toLowerCase())
-        ? `Reconnect ${member}`
-        : `Connect ${member}`;
+      link.textContent = 'Connect';
       item.appendChild(link);
-      list.appendChild(item);
-    });
+    }
 
-    teamSection.appendChild(list);
-    runnerConnectionsContainer.appendChild(teamSection);
+    list.appendChild(item);
   });
+  runnerConnectionsContainer.appendChild(list);
 }
 
 function calculateDailyTeamTotals(activities) {
@@ -173,7 +158,6 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
   const leaderName = leaders.length === 1 ? leaders[0].team.name : null;
 
   teamTotalMilesContainer.innerHTML = `
-    <h2>December 2026 miles by team</h2>
     <div class="team-total-grid">
       ${teamTotals.map(({ team, dailyTotals, totalMiles }) => `
           <article class="team-mileage-table-card">
@@ -214,8 +198,9 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
   `;
 }
 
-function appendTableCell(row, value, isRowHeading = false) {
+function appendTableCell(row, value, label, isRowHeading = false) {
   const cell = document.createElement(isRowHeading ? 'th' : 'td');
+  cell.dataset.label = label;
   if (isRowHeading) {
     cell.scope = 'row';
   }
@@ -276,22 +261,23 @@ function renderDetailedActivities(activities) {
       const row = document.createElement('tr');
       const cell = document.createElement('td');
       cell.colSpan = 7;
+      cell.className = 'activity-empty-cell';
       cell.textContent = 'No runs found.';
       row.appendChild(cell);
       tableBody.appendChild(row);
     } else {
       teamActivities.forEach(activity => {
         const row = document.createElement('tr');
-        appendTableCell(row, activity.athleteName);
-        appendTableCell(row, activity.start_date_local.slice(0, 10), true);
-        appendTableCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`);
-        appendTableCell(row, `${Math.round(activity.moving_time / 60)} min`);
-        appendTableCell(row, formatPace(activity.paceSecondsPerMile));
+        appendTableCell(row, activity.athleteName, 'Runner');
+        appendTableCell(row, activity.start_date_local.slice(0, 10), 'Date', true);
+        appendTableCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`, 'Distance');
+        appendTableCell(row, `${Math.round(activity.moving_time / 60)} min`, 'Time');
+        appendTableCell(row, formatPace(activity.paceSecondsPerMile), 'Pace');
         appendTableCell(row, Number.isFinite(activity.averageHeartrate)
           ? `${Math.round(activity.averageHeartrate)} bpm`
-          : 'Unavailable');
+          : 'Unavailable', 'Avg HR');
+        appendTableCell(row, activity.name, 'Run');
         tableBody.appendChild(row);
-        appendTableCell(row, activity.name);
       });
     }
     table.appendChild(tableBody);

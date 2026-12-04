@@ -1,6 +1,10 @@
 const teamsContainer = document.getElementById('teams-container');
 const statusContainer = document.getElementById('teams-status');
 const API_BASE_URL = window.STRAVA_API_BASE_URL?.replace(/\/+$/, '');
+const TEAM_LOGOS = {
+  'Not Your Average Toes': 'not-your-average-toes-logo.jpg',
+  'Ministered Miles': 'ministered-miles-logo.jpg'
+};
 
 function isBackendConfigured() {
   if (!API_BASE_URL || API_BASE_URL.includes('YOUR_RENDER_SERVICE')) {
@@ -86,9 +90,21 @@ function renderTeams(teams) {
     const section = document.createElement('section');
     section.className = 'team-profile-section';
 
+    const teamHeading = document.createElement('div');
+    teamHeading.className = 'team-profile-heading';
+    const logoSource = TEAM_LOGOS[team.name];
+    if (logoSource) {
+      const logo = document.createElement('img');
+      logo.className = 'team-profile-logo';
+      logo.src = logoSource;
+      logo.alt = `${team.name} logo`;
+      teamHeading.appendChild(logo);
+    }
+
     const heading = document.createElement('h2');
     heading.textContent = team.name;
-    section.appendChild(heading);
+    teamHeading.appendChild(heading);
+    section.appendChild(teamHeading);
 
     const members = document.createElement('div');
     members.className = 'runner-profile-grid';

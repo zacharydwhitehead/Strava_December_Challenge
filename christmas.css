@@ -374,6 +374,27 @@ a:focus-visible {
   margin: 1.5rem 0;
 }
 
+.team-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.team-profile-heading h2 {
+  margin: 0;
+}
+
+.team-profile-logo {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  flex: none;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .runner-profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

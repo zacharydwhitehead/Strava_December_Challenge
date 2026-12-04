@@ -614,6 +614,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.send_json(200, cached_activities())
             elif parsed_url.path == "/api/teams":
                 self.send_json(200, cached_team_profiles())
+            elif parsed_url.path == "/":
+                self.send_json(200, {"status": "ok"})
             else:
                 self.send_error(404)
         except (RuntimeError, sqlite3.Error, StravaAPIError, ValueError) as error:

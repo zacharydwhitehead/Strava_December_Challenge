@@ -207,6 +207,7 @@ a:focus-visible {
 }
 
 #activities-status,
+#runner-activities-status,
 #stats-status,
 #teams-status {
   padding: 0.75rem 1rem;
@@ -216,6 +217,7 @@ a:focus-visible {
 }
 
 #activities-status.error,
+#runner-activities-status.error,
 #stats-status.error,
 #teams-status.error {
   border-color: #efb6bd;
@@ -420,6 +422,24 @@ a:focus-visible {
 
 .runner-profile-card h3 {
   margin: 0.75rem 0 0.25rem;
+}
+
+.runner-activities-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.runner-activities-link:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+.runner-activities-link:hover h3 {
+  text-decoration: underline;
 }
 
 .runner-profile-avatar {

@@ -53,11 +53,16 @@ function createAvatar(runner) {
 function renderRunner(runner) {
   const card = document.createElement('article');
   card.className = 'runner-profile-card';
-  card.appendChild(createAvatar(runner));
 
+  const activitiesLink = document.createElement('a');
+  activitiesLink.className = 'runner-activities-link';
+  activitiesLink.href = `runner_activities.html?runner=${encodeURIComponent(runner.name)}`;
+  activitiesLink.setAttribute('aria-label', `View ${runner.name}'s last 20 activities`);
+  activitiesLink.appendChild(createAvatar(runner));
   const name = document.createElement('h3');
   name.textContent = runner.name;
-  card.appendChild(name);
+  activitiesLink.appendChild(name);
+  card.appendChild(activitiesLink);
 
   if (runner.connected) {
     if (runner.username) {

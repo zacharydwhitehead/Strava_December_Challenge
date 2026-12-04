@@ -20,6 +20,7 @@ from cryptography.fernet import Fernet, InvalidToken
 DECEMBER_START = "2026-12-01"
 DECEMBER_END = "2027-01-01"
 ACTIVITIES_PER_PAGE = 200
+RECENT_ACTIVITIES_LIMIT = 20
 STATE_TTL_SECONDS = 600
 ACTIVITIES_CACHE_SECONDS = 60
 TEAM_PROFILES_CACHE_SECONDS = 300
@@ -419,6 +420,63 @@ def fetch_runner_activities(runner):
     return activities
 
 
+def public_recent_activity(activity):
+    if not isinstance(activity, dict) or activity.get("private") is True:
+        return None
+
+    activity_type = activity.get("sport_type") or activity.get("type")
+    start_date_local = activity.get("start_date_local")
+    if not isinstance(activity_type, str) or not isinstance(start_date_local, str):
+        return None
+
+    try:
+        distance = float(activity["distance"])
+        moving_time = int(activity["moving_time"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not math.isfinite(distance) or distance < 0 or moving_time < 0:
+        return None
+
+    result = {
+        "name": str(activity.get("name") or activity_type),
+        "type": activity_type,
+        "distance": distance,
+        "moving_time": moving_time,
+        "start_date_local": start_date_local,
+    }
+    average_heartrate = activity.get("average_heartrate")
+    if (
+        isinstance(average_heartrate, (int, float))
+        and not isinstance(average_heartrate, bool)
+        and math.isfinite(average_heartrate)
+        and average_heartrate > 0
+    ):
+        result["averageHeartrate"] = average_heartrate
+    return result
+
+
+def fetch_recent_runner_activities(runner):
+    access_token = refresh_access_token(runner["name"])
+    query = urlencode({"page": 1, "per_page": RECENT_ACTIVITIES_LIMIT})
+    response = request_json(
+        f"https://www.strava.com/api/v3/athlete/activities?{query}",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    if not isinstance(response, list):
+        raise StravaAPIError("Strava returned an invalid activities response.")
+
+    activities = [
+        recent_activity
+        for activity in response
+        if (recent_activity := public_recent_activity(activity)) is not None
+    ]
+    activities.sort(key=lambda activity: activity["start_date_local"], reverse=True)
+    return {
+        "runner": {"name": runner["name"], "team": runner["team"]},
+        "activities": activities[:RECENT_ACTIVITIES_LIMIT],
+    }
+
+
 def collect_activities():
     with closing(connect_database()) as connection:
         rows = connection.execute(
@@ -586,7 +644,11 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_OPTIONS(self):
-        if urlsplit(self.path).path not in ("/api/activities", "/api/teams"):
+        if urlsplit(self.path).path not in (
+            "/api/activities",
+            "/api/teams",
+            "/api/runner-activities",
+        ):
             self.send_error(404)
             return
         origin = self.headers.get("Origin")
@@ -614,12 +676,35 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.send_json(200, cached_activities())
             elif parsed_url.path == "/api/teams":
                 self.send_json(200, cached_team_profiles())
+            elif parsed_url.path == "/api/runner-activities":
+                runner = resolve_runner(query.get("runner", [""])[0])
+                if runner is None:
+                    self.send_json(400, {"error": "Select a runner from the challenge roster."})
+                    return
+
+                with closing(connect_database()) as connection:
+                    connected = connection.execute(
+                        "SELECT 1 FROM runners WHERE name = ?",
+                        (runner["name"],),
+                    ).fetchone()
+                if connected is None:
+                    self.send_json(
+                        404,
+                        {"error": f"{runner['name']} has not connected a Strava account."},
+                    )
+                    return
+
+                self.send_json(200, fetch_recent_runner_activities(runner))
             elif parsed_url.path == "/":
                 self.send_json(200, cached_activities())
             else:
                 self.send_error(404)
         except (RuntimeError, sqlite3.Error, StravaAPIError, ValueError) as error:
-            if parsed_url.path in ("/api/activities", "/api/teams"):
+            if parsed_url.path in (
+                "/api/activities",
+                "/api/teams",
+                "/api/runner-activities",
+            ):
                 self.send_json(502, {"error": str(error)})
             else:
                 self.send_html(400, str(error))

@@ -6,6 +6,7 @@ import unittest
 from contextlib import closing
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from cryptography.fernet import Fernet
@@ -18,6 +19,7 @@ from server import (
     connect_database,
     consume_oauth_state,
     create_oauth_state,
+    fetch_recent_runner_activities,
     initialize_database,
     invalidate_activities_cache,
     invalidate_team_profiles_cache,
@@ -79,6 +81,70 @@ class PublicDecemberRunTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 activity = {**self.activity, **changes}
                 self.assertIsNone(public_december_run(activity, self.runner))
+
+
+class RecentRunnerActivitiesTests(unittest.TestCase):
+    def test_returns_latest_twenty_public_activity_summaries(self):
+        response = [
+            {
+                "name": f"Activity {day}",
+                "type": "Run" if day != 20 else "Ride",
+                "sport_type": "Run" if day != 20 else "Ride",
+                "distance": 5000,
+                "moving_time": 1800,
+                "start_date_local": f"2026-12-{day:02d}T08:00:00",
+                "average_heartrate": 150,
+            }
+            for day in range(1, 22)
+        ]
+        response.append(
+            {
+                "name": "Private activity",
+                "type": "Run",
+                "sport_type": "Run",
+                "distance": 5000,
+                "moving_time": 1800,
+                "start_date_local": "2026-12-22T08:00:00",
+                "private": True,
+            }
+        )
+        runner = resolve_runner("Zach Whitehead")
+
+        with (
+            patch("server.refresh_access_token", return_value="access-token") as refresh,
+            patch("server.request_json", return_value=response) as request_json,
+        ):
+            result = fetch_recent_runner_activities(runner)
+
+        self.assertEqual(
+            result["runner"],
+            {
+                "name": "Zach Whitehead",
+                "team": "Not Your Average Toes",
+            },
+        )
+        self.assertEqual(len(result["activities"]), 20)
+        self.assertEqual(
+            result["activities"][0]["start_date_local"],
+            "2026-12-21T08:00:00",
+        )
+        self.assertEqual(
+            result["activities"][-1]["start_date_local"],
+            "2026-12-02T08:00:00",
+        )
+        self.assertEqual(result["activities"][1]["type"], "Ride")
+        self.assertNotIn("private", result["activities"][0])
+        self.assertTrue(
+            all(
+                activity["name"] != "Private activity"
+                for activity in result["activities"]
+            )
+        )
+        refresh.assert_called_once_with("Zach Whitehead")
+        request_json.assert_called_once_with(
+            "https://www.strava.com/api/v3/athlete/activities?page=1&per_page=20",
+            headers={"Authorization": "Bearer access-token"},
+        )
 
 
 class OAuthStorageTests(unittest.TestCase):
@@ -229,6 +295,56 @@ class ActivitiesEndpointTests(unittest.TestCase):
         with urlopen(request) as response:
             self.assertEqual(response.status, 204)
             self.assertEqual(response.headers["Access-Control-Allow-Methods"], "GET, OPTIONS")
+
+    def test_runner_activities_endpoint_returns_recent_activity_data(self):
+        with closing(connect_database()) as connection:
+            connection.execute(
+                """
+                INSERT INTO runners
+                    (athlete_id, name, team, access_token, refresh_token, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (123, "Luke Calvert", "Ministered Miles", b"access", b"refresh", 0),
+            )
+            connection.commit()
+
+        payload = {
+            "runner": {"name": "Luke Calvert", "team": "Ministered Miles"},
+            "activities": [{"name": "Morning run"}],
+        }
+        with patch("server.fetch_recent_runner_activities", return_value=payload) as fetch:
+            request = Request(
+                f"http://127.0.0.1:{self.http_server.server_port}"
+                "/api/runner-activities?runner=Luke+Calvert",
+                headers={"Origin": "https://challenge.example"},
+            )
+            with urlopen(request) as response:
+                returned_payload = json.loads(response.read().decode("utf-8"))
+                self.assertEqual(
+                    response.headers["Access-Control-Allow-Origin"],
+                    "https://challenge.example",
+                )
+
+        self.assertEqual(returned_payload, payload)
+        fetch.assert_called_once_with(
+            {
+                "name": "Luke Calvert",
+                "team": "Ministered Miles",
+            }
+        )
+
+    def test_runner_activities_endpoint_rejects_unknown_or_unconnected_runners(self):
+        base_url = f"http://127.0.0.1:{self.http_server.server_port}/api/runner-activities"
+        for runner, expected_status, expected_message in (
+            ("Unknown Runner", 400, "Select a runner from the challenge roster."),
+            ("Luke Calvert", 404, "Luke Calvert has not connected a Strava account."),
+        ):
+            request = Request(f"{base_url}?runner={runner.replace(' ', '+')}")
+            with self.subTest(runner=runner), self.assertRaises(HTTPError) as caught:
+                urlopen(request)
+            self.assertEqual(caught.exception.code, expected_status)
+            payload = json.loads(caught.exception.read().decode("utf-8"))
+            self.assertEqual(payload["error"], expected_message)
 
     def test_health_endpoint_returns_ok(self):
         with urlopen(

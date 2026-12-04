@@ -138,7 +138,7 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
           <article class="team-mileage-table-card">
             ${team.logo
               ? `
-                <a class="team-logo-wrap" href="strava_activity_details.html" aria-label="View detailed activities for ${team.name}">
+                <a class="team-logo-wrap" href="teams.html" aria-label="View ${team.name} on the Teams page">
                   <img class="team-logo" src="${team.logo}" alt="">
                   ${team.name === leaderName
                     ? '<span class="team-leader-badge" role="img" aria-label="December mileage leader">🔥</span>'
@@ -155,15 +155,20 @@ function renderTeamTotalMiles({ totalsByTeamAndDay }) {
                   <tr><th scope="col">Day</th><th scope="col">Miles</th></tr>
                 </thead>
                 <tbody>
-                  ${Array.from(dailyTotals, ([date, miles]) => `
-                    <tr>
-                      <th scope="row">${new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                  ${Array.from(dailyTotals)
+                    .sort(([firstDate], [secondDate]) => secondDate.localeCompare(firstDate))
+                    .map(([date, miles]) => {
+                      const formattedDate = new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric'
-                      })}</th>
-                      <td>${miles.toFixed(2)} mi</td>
+                      });
+                      return `
+                    <tr>
+                      <th scope="row">${formattedDate}</th>
+                      <td><a class="daily-mileage-link" href="strava_activity_details.html?date=${date}" aria-label="View runs on ${formattedDate} (${miles.toFixed(2)} miles for ${team.name})">${miles.toFixed(2)} mi</a></td>
                     </tr>
-                  `).join('')}
+                  `;
+                    }).join('')}
                 </tbody>
               </table>
             </div>
@@ -199,14 +204,27 @@ function formatActivityDate(startDateLocal) {
   return `${month}/${day}/${year}`;
 }
 
-function renderDetailedActivities(activities) {
+function isValidDecemberDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === date &&
+    date >= DECEMBER_START &&
+    date < DECEMBER_END;
+}
+
+function renderDetailedActivities(activities, selectedDate = null) {
   if (!activitiesContainer) {
     return;
   }
 
   activitiesContainer.replaceChildren();
   const heading = document.createElement('h2');
-  heading.textContent = 'Run History';
+  heading.textContent = selectedDate
+    ? `Run History — ${formatActivityDate(selectedDate)}`
+    : 'Run History';
   activitiesContainer.appendChild(heading);
 
   const teamGrid = document.createElement('div');
@@ -281,6 +299,18 @@ async function getStravaActivities() {
   renderRunnerConnections(null);
   showAuthResult();
 
+  let selectedDate = null;
+  if (activitiesContainer) {
+    const query = new URLSearchParams(window.location.search);
+    if (query.has('date')) {
+      selectedDate = query.get('date');
+      if (!selectedDate || !isValidDecemberDate(selectedDate)) {
+        activitiesContainer.textContent = 'Choose a valid date in December 2026.';
+        return;
+      }
+    }
+  }
+
   if (!isBackendConfigured()) {
     setStatus('Configure the Render service URL in strava_config.js before loading activities.', true);
     if (teamTotalMilesContainer) {
@@ -307,11 +337,14 @@ async function getStravaActivities() {
       activity.start_date_local?.slice(0, 10) >= DECEMBER_START &&
       activity.start_date_local?.slice(0, 10) < DECEMBER_END
     );
+    const displayedRuns = selectedDate
+      ? decemberRuns.filter(activity => activity.start_date_local.slice(0, 10) === selectedDate)
+      : decemberRuns;
 
     if (teamTotalMilesContainer) {
       renderTeamTotalMiles(calculateDailyTeamTotals(decemberRuns));
     }
-    renderDetailedActivities(decemberRuns);
+    renderDetailedActivities(displayedRuns, selectedDate);
     renderRunnerConnections(result.connectedRunners);
 
     if (result.connectedRunners.length < 4) {

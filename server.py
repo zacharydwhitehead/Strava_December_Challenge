@@ -579,7 +579,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def redirect_to_site(self, result):
-        location = urljoin(site_url(), f"strava_activities.html?auth={result}")
+        location = urljoin(site_url(), f"strava_connect.html?auth={result}")
         self.send_response(303)
         self.send_header("Location", location)
         self.send_header("Cache-Control", "no-store")

@@ -13,11 +13,14 @@ from cryptography.fernet import Fernet
 from server import (
     StravaAPIError,
     cached_activities,
+    cached_team_profiles,
+    collect_team_profiles,
     connect_database,
     consume_oauth_state,
     create_oauth_state,
     initialize_database,
     invalidate_activities_cache,
+    invalidate_team_profiles_cache,
     has_activity_read_scope,
     public_december_run,
     resolve_runner,
@@ -183,6 +186,7 @@ class ActivitiesEndpointTests(unittest.TestCase):
         self.server_thread.join()
         self.http_server.server_close()
         invalidate_activities_cache()
+        invalidate_team_profiles_cache()
         self.environment.stop()
         self.temporary_directory.cleanup()
 
@@ -196,6 +200,35 @@ class ActivitiesEndpointTests(unittest.TestCase):
             self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://challenge.example")
 
         self.assertEqual(payload, {"activities": [], "connectedRunners": []})
+
+    def test_teams_endpoint_returns_the_full_roster_and_cors_headers(self):
+        request = Request(
+            f"http://127.0.0.1:{self.http_server.server_port}/api/teams",
+            headers={"Origin": "https://challenge.example"},
+        )
+        with urlopen(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://challenge.example")
+
+        self.assertEqual(
+            [member["name"] for team in payload["teams"] for member in team["members"]],
+            ["Eric Kwiatkowski", "Zach Whitehead", "Luke Calvert", "Mitch Green"],
+        )
+        self.assertTrue(all(
+            not member["connected"]
+            for team in payload["teams"]
+            for member in team["members"]
+        ))
+
+    def test_teams_endpoint_supports_cors_preflight(self):
+        request = Request(
+            f"http://127.0.0.1:{self.http_server.server_port}/api/teams",
+            headers={"Origin": "https://challenge.example"},
+            method="OPTIONS",
+        )
+        with urlopen(request) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.headers["Access-Control-Allow-Methods"], "GET, OPTIONS")
 
     def test_health_endpoint_returns_ok(self):
         with urlopen(
@@ -212,6 +245,80 @@ class ActivitiesEndpointTests(unittest.TestCase):
         self.assertIs(first, payload)
         self.assertIs(second, payload)
         collect.assert_called_once()
+
+    @patch("server.collect_team_profiles")
+    def test_team_profile_payload_is_cached_between_page_requests(self, collect):
+        payload = {"teams": []}
+        collect.return_value = payload
+        first = cached_team_profiles()
+        second = cached_team_profiles()
+        self.assertIs(first, payload)
+        self.assertIs(second, payload)
+        collect.assert_called_once()
+
+
+class TeamProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.environment = patch.dict(
+            os.environ,
+            {
+                "DATABASE_PATH": os.path.join(self.temporary_directory.name, "tokens.db"),
+                "TOKEN_ENCRYPTION_KEY": Fernet.generate_key().decode("ascii"),
+            },
+        )
+        self.environment.start()
+        initialize_database()
+
+    def tearDown(self):
+        invalidate_team_profiles_cache()
+        self.environment.stop()
+        self.temporary_directory.cleanup()
+
+    def test_connected_runner_profile_is_included_with_safe_public_fields(self):
+        save_runner_connection(
+            "Luke Calvert",
+            {
+                "athlete": {
+                    "id": 123,
+                    "firstname": "Luke",
+                    "lastname": "Calvert",
+                },
+                "scope": "activity:read",
+                "access_token": "access-token",
+                "refresh_token": "refresh-token",
+                "expires_at": 2000000000,
+            },
+            "activity:read",
+        )
+        with (
+            patch("server.refresh_access_token", return_value="access-token"),
+            patch(
+                "server.request_json",
+                return_value={
+                    "id": 123,
+                    "username": "luke-runner",
+                    "profile": "https://example.com/luke.jpg",
+                    "city": "Private City",
+                },
+            ) as request_json,
+        ):
+            result = collect_team_profiles()
+
+        members = result["teams"][1]["members"]
+        self.assertEqual(
+            members[0],
+            {
+                "name": "Luke Calvert",
+                "connected": True,
+                "username": "luke-runner",
+                "profilePhoto": "https://example.com/luke.jpg",
+                "profileUrl": "https://www.strava.com/athletes/123",
+            },
+        )
+        self.assertEqual(members[1], {"name": "Mitch Green", "connected": False})
+        self.assertNotIn("city", members[0])
+        request_json.assert_called_once()
 
 
 if __name__ == "__main__":

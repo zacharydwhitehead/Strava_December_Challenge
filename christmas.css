@@ -175,14 +175,16 @@ a:focus-visible {
   color: var(--green-dark);
 }
 
-#activities-status {
+#activities-status,
+#teams-status {
   padding: 0.75rem 1rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--green-pale);
 }
 
-#activities-status.error {
+#activities-status.error,
+#teams-status.error {
   border-color: #efb6bd;
   background: var(--red-pale);
   color: var(--red-dark);
@@ -335,6 +337,68 @@ a:focus-visible {
   font-size: 1.5rem;
 }
 
+.team-profile-section {
+  margin: 1.5rem 0;
+}
+
+.runner-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.runner-profile-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  border: 2px solid var(--red);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #fff, var(--red-pale));
+  text-align: center;
+}
+
+.runner-profile-card:nth-child(even) {
+  border-color: var(--green);
+  background: linear-gradient(160deg, #fff, var(--green-pale));
+}
+
+.runner-profile-card h3 {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.runner-profile-avatar {
+  display: grid;
+  width: 6rem;
+  height: 6rem;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  background: var(--green-pale);
+  color: var(--green-dark);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.runner-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.runner-profile-username,
+.runner-profile-status {
+  margin: 0.25rem 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.runner-profile-status {
+  color: var(--text);
+}
+
 #runner-connections ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -436,6 +500,15 @@ a:focus-visible {
   }
 
   .team-mileage-table-card {
+    padding: 0.75rem;
+  }
+
+  .runner-profile-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .runner-profile-card {
     padding: 0.75rem;
   }
 

@@ -22,6 +22,7 @@ DECEMBER_END = "2027-01-01"
 ACTIVITIES_PER_PAGE = 200
 STATE_TTL_SECONDS = 600
 ACTIVITIES_CACHE_SECONDS = 60
+TEAM_PROFILES_CACHE_SECONDS = 300
 DEFAULT_SITE_URL = "https://zacharydwhitehead.github.io/Strava_December_Challenge/"
 TEAMS = (
     {
@@ -41,6 +42,9 @@ RUNNERS = {
 _activities_cache = None
 _activities_cache_expires = 0
 _activities_cache_lock = threading.Lock()
+_team_profiles_cache = None
+_team_profiles_cache_expires = 0
+_team_profiles_cache_lock = threading.Lock()
 
 
 class StravaAPIError(Exception):
@@ -436,11 +440,84 @@ def collect_activities():
     return {"activities": activities, "connectedRunners": connected_runners}
 
 
+def collect_team_profiles():
+    with closing(connect_database()) as connection:
+        rows = connection.execute(
+            "SELECT athlete_id, name, team FROM runners ORDER BY name"
+        ).fetchall()
+
+    profiles_by_name = {}
+    for row in rows:
+        try:
+            access_token = refresh_access_token(row["name"])
+            athlete = request_json(
+                "https://www.strava.com/api/v3/athlete",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+        except StravaAPIError as error:
+            raise StravaAPIError(
+                f"Could not load {row['name']}'s Strava profile. Reconnect that account."
+            ) from error
+
+        if not isinstance(athlete, dict):
+            raise StravaAPIError(f"Strava returned an invalid profile for {row['name']}.")
+        try:
+            athlete_id = int(athlete["id"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise StravaAPIError(
+                f"Strava returned an incomplete profile for {row['name']}."
+            ) from error
+        if athlete_id != row["athlete_id"]:
+            raise StravaAPIError(f"Strava returned the wrong profile for {row['name']}.")
+
+        profile_photo = athlete.get("profile") or athlete.get("profile_medium")
+        if (
+            not isinstance(profile_photo, str)
+            or urlsplit(profile_photo).scheme != "https"
+            or not urlsplit(profile_photo).netloc
+        ):
+            profile_photo = None
+        username = athlete.get("username")
+        if not isinstance(username, str) or not username.strip():
+            username = None
+
+        profiles_by_name[row["name"]] = {
+            "name": row["name"],
+            "connected": True,
+            "username": username,
+            "profilePhoto": profile_photo,
+            "profileUrl": f"https://www.strava.com/athletes/{athlete_id}",
+        }
+
+    return {
+        "teams": [
+            {
+                "name": team["name"],
+                "members": [
+                    profiles_by_name.get(
+                        member,
+                        {"name": member, "connected": False},
+                    )
+                    for member in team["members"]
+                ],
+            }
+            for team in TEAMS
+        ]
+    }
+
+
 def invalidate_activities_cache():
     global _activities_cache, _activities_cache_expires
     with _activities_cache_lock:
         _activities_cache = None
         _activities_cache_expires = 0
+
+
+def invalidate_team_profiles_cache():
+    global _team_profiles_cache, _team_profiles_cache_expires
+    with _team_profiles_cache_lock:
+        _team_profiles_cache = None
+        _team_profiles_cache_expires = 0
 
 
 def cached_activities():
@@ -452,6 +529,17 @@ def cached_activities():
         _activities_cache = collect_activities()
         _activities_cache_expires = now + ACTIVITIES_CACHE_SECONDS
         return _activities_cache
+
+
+def cached_team_profiles():
+    global _team_profiles_cache, _team_profiles_cache_expires
+    with _team_profiles_cache_lock:
+        now = time.monotonic()
+        if _team_profiles_cache is not None and now < _team_profiles_cache_expires:
+            return _team_profiles_cache
+        _team_profiles_cache = collect_team_profiles()
+        _team_profiles_cache_expires = now + TEAM_PROFILES_CACHE_SECONDS
+        return _team_profiles_cache
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -498,7 +586,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_OPTIONS(self):
-        if urlsplit(self.path).path != "/api/activities":
+        if urlsplit(self.path).path not in ("/api/activities", "/api/teams"):
             self.send_error(404)
             return
         origin = self.headers.get("Origin")
@@ -524,10 +612,12 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.finish_oauth(query)
             elif parsed_url.path == "/api/activities":
                 self.send_json(200, cached_activities())
+            elif parsed_url.path == "/api/teams":
+                self.send_json(200, cached_team_profiles())
             else:
                 self.send_error(404)
         except (RuntimeError, sqlite3.Error, StravaAPIError, ValueError) as error:
-            if parsed_url.path == "/api/activities":
+            if parsed_url.path in ("/api/activities", "/api/teams"):
                 self.send_json(502, {"error": str(error)})
             else:
                 self.send_html(400, str(error))
@@ -580,6 +670,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         token_response = exchange_oauth_code(code)
         save_runner_connection(runner_name, token_response, granted_scope)
         invalidate_activities_cache()
+        invalidate_team_profiles_cache()
         self.redirect_to_site("connected")
 
 

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teams | December 2026 Running Challenge</title>
+  <link rel="stylesheet" href="christmas.css">
+</head>
+<body>
+  <main class="page-shell">
+    <details class="site-map">
+      <summary aria-label="Toggle site navigation"><span class="menu-icon" aria-hidden="true"></span></summary>
+      <nav aria-label="Site pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="strava_activity_details.html">Detailed Activities</a></li>
+          <li><a href="teams.html">Teams</a></li>
+          <li><a href="strava_activities.html">Connect My Strava Account</a></li>
+        </ul>
+      </nav>
+    </details>
+    <a class="site-logo-link" href="index.html">
+      <img class="site-logo" src="december-2v2-challenge-logo.jpg" alt="December 2v2 Challenge home">
+    </a>
+    <h1>Teams</h1>
+    <p id="teams-status" class="status" aria-live="polite">Loading team profiles...</p>
+    <div id="teams-container"></div>
+  </main>
+  <script src="strava_config.js"></script>
+  <script src="teams.js"></script>
+</body>
+</html>

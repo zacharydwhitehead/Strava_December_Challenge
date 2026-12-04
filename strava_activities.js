@@ -189,6 +189,11 @@ function formatPace(secondsPerMile) {
   return `${minutes}:${seconds} /mi`;
 }
 
+function formatActivityDate(startDateLocal) {
+  const [year, month, day] = startDateLocal.slice(0, 10).split('-');
+  return `${month}/${day}/${year}`;
+}
+
 function renderDetailedActivities(activities) {
   if (!activitiesContainer) {
     return;
@@ -196,7 +201,7 @@ function renderDetailedActivities(activities) {
 
   activitiesContainer.replaceChildren();
   const heading = document.createElement('h2');
-  heading.textContent = 'Run Statistics';
+  heading.textContent = 'Run History';
   activitiesContainer.appendChild(heading);
 
   const teamGrid = document.createElement('div');
@@ -239,7 +244,7 @@ function renderDetailedActivities(activities) {
       teamActivities.forEach(activity => {
         const row = document.createElement('tr');
         appendTableCell(row, activity.athleteName, 'Runner');
-        appendTableCell(row, activity.start_date_local.slice(0, 10), 'Date', true);
+        appendTableCell(row, formatActivityDate(activity.start_date_local), 'Date', true);
         appendTableCell(row, `${(activity.distance * METERS_TO_MILES).toFixed(2)} mi`, 'Distance');
         appendTableCell(row, `${Math.round(activity.moving_time / 60)} min`, 'Time');
         appendTableCell(row, formatPace(activity.paceSecondsPerMile), 'Pace');

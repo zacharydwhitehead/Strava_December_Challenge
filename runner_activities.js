@@ -74,7 +74,7 @@ function renderActivities(activities) {
     const cell = document.createElement('td');
     cell.colSpan = 6;
     cell.className = 'activity-empty-cell';
-    cell.textContent = 'No public activities found.';
+    cell.textContent = 'No activities found.';
     row.appendChild(cell);
     tableBody.appendChild(row);
   } else {
@@ -121,7 +121,7 @@ async function loadRunnerActivities() {
     return;
   }
 
-  headingContainer.textContent = `${requestedRunner}'s Last 20 Activities`;
+  headingContainer.textContent = `${requestedRunner}'s Recent Activities`;
   document.title = `${requestedRunner}'s Recent Activities`;
 
   try {

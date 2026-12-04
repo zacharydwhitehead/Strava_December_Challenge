@@ -8,6 +8,7 @@
 </head>
 <body>
   <main class="page-shell">
+  <header class="site-header">
   <details class="site-map">
     <summary aria-label="Toggle site navigation"><span class="menu-icon" aria-hidden="true"></span></summary>
     <nav aria-label="Site pages">
@@ -15,18 +16,23 @@
         <li><a href="index.html">Home</a></li>
         <li><a href="teams.html">Teams</a></li>
         <li><a href="stats.html">Stats</a></li>
-        <li><a href="strava_activity_details.html">Detailed Activities</a></li>
-        <li><a href="strava_activities.html">Connect My Strava Account</a></li>
+        <li><a href="strava_activity_details.html">Activities</a></li>
+        <li><a href="strava_connect.html">Connect My Strava</a></li>
       </ul>
     </nav>
   </details>
   <a class="site-logo-link" href="index.html">
     <img class="site-logo" src="december-2v2-challenge-logo.jpg" alt="December 2v2 Challenge home">
   </a>
-  <p><a href="index.html">Return to Home</a></p>
-  
-  <p id="activities-status" class="status" aria-live="polite">Loading activities...</p>
+  </header>
   <div id="activities-container" aria-live="polite">Loading activities...</div>
+  <nav class="site-page-links" aria-label="Page links">
+    <a href="index.html">Home</a>
+    <a href="teams.html">Teams</a>
+    <a href="stats.html">Stats</a>
+    <a href="strava_activity_details.html">Activities</a>
+    <a href="strava_connect.html">Connect My Strava</a>
+  </nav>
   </main>
   <script src="strava_config.js"></script>
   <script src="strava_activities.js"></script>

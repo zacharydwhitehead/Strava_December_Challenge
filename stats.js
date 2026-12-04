@@ -31,6 +31,7 @@ function isBackendConfigured() {
 function setStatus(message, isError = false) {
   statusContainer.textContent = message;
   statusContainer.className = isError ? 'error' : 'status';
+  statusContainer.hidden = message.length === 0;
 }
 
 function isDecember2026Run(activity) {
@@ -247,7 +248,7 @@ async function loadStats() {
 
     const decemberRuns = result.activities.filter(isDecember2026Run);
     renderLeaderboards(buildRunnerStats(decemberRuns));
-    setStatus('Leaderboards');
+    setStatus('');
   } catch (error) {
     console.error('Error loading running statistics:', error);
     setStatus(`Failed to load statistics: ${error.message}`, true);

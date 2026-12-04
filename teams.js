@@ -18,6 +18,7 @@ function isBackendConfigured() {
 function setStatus(message, isError = false) {
   statusContainer.textContent = message;
   statusContainer.className = isError ? 'error' : 'status';
+  statusContainer.hidden = message.length === 0;
 }
 
 function createAvatar(runner) {
@@ -117,7 +118,7 @@ async function loadTeams() {
     }
 
     renderTeams(result.teams);
-    setStatus('Meet the runners in this challenge.');
+    setStatus('');
   } catch (error) {
     console.error('Error fetching team profiles:', error);
     setStatus(`Failed to load team profiles: ${error.message}`, true);

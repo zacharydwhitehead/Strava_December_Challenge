@@ -46,7 +46,12 @@ function renderRunnerConnections(connectedRunners) {
 
   runnerConnectionsContainer.replaceChildren();
   const heading = document.createElement('h2');
-  heading.textContent = 'Strava account connections';
+  heading.className = 'strava-connections-heading';
+  const logo = document.createElement('img');
+  logo.className = 'strava-connections-logo';
+  logo.src = 'strava-logo-nav.png';
+  logo.alt = '';
+  heading.append(logo, document.createTextNode('Connections'));
   runnerConnectionsContainer.appendChild(heading);
 
   if (!isBackendConfigured()) {

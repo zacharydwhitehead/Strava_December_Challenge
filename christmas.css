@@ -34,12 +34,21 @@ body {
   box-shadow: 0 12px 32px rgba(16, 69, 44, 0.1);
 }
 
+.site-header {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
 .site-map {
+  grid-column: 1;
+  grid-row: 1;
   position: relative;
   z-index: 2;
   width: max-content;
   max-width: 100%;
-  margin: 0 0 0.75rem;
+  margin: 0;
 }
 
 .site-map summary {
@@ -116,11 +125,33 @@ body {
   background: var(--green-pale);
 }
 
+.site-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 1.5rem auto 0;
+  text-align: center;
+}
+
+.site-page-links a {
+  white-space: nowrap;
+}
+
+.site-page-links a + a::before {
+  display: inline-block;
+  margin: 0 0.5rem;
+  color: var(--green);
+  content: "|";
+}
+
 .site-logo-link {
   display: block;
+  grid-column: 2;
+  grid-row: 1;
   width: 8rem;
   height: 8rem;
-  margin: 0 auto 1rem;
+  margin: 0 auto;
   overflow: hidden;
   border-radius: 10px;
 }
@@ -401,6 +432,22 @@ a:focus-visible {
   color: var(--text);
 }
 
+.strava-connections-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.strava-connections-logo {
+  display: block;
+  width: 5rem;
+  height: auto;
+  flex: none;
+}
+
 .stats-note {
   margin: 0.75rem 0 1.25rem;
   color: var(--text);
@@ -561,10 +608,14 @@ a:focus-visible {
     border-radius: 10px;
   }
 
+  .site-header {
+    margin-bottom: 0.75rem;
+  }
+
   .site-logo-link {
     width: 6rem;
     height: 6rem;
-    margin: 0 auto 0.75rem;
+    margin: 0 auto;
   }
 
   h1 {
